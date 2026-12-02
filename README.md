@@ -134,6 +134,8 @@ python scripts/ingestion/build_chunks.py --arm A
 python scripts/ingestion/build_chunks.py --arm B
 python scripts/ingestion/build_index.py --arm A     # spends embedding quota unless texts are already cached
 python scripts/ingestion/build_index.py --arm B
+# Collections built before CHROMA_EF_SEARCH existed: set their search depth once (ADR-0005 amendment 3)
+python scripts/ingestion/set_ef_search.py [--corpus corpus2] [--dry-run]
 
 # 6. Ask a question from the CLI
 python scripts/ask.py "What is dependency injection?" --arm A

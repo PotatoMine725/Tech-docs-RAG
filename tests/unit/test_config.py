@@ -292,3 +292,21 @@ def test_unknown_corpus_is_refused(monkeypatch):
     monkeypatch.setenv("CORPUS", "corpus3")
     with pytest.raises(ConfigurationError, match="CORPUS"):
         get_corpus()
+
+
+def test_chroma_ef_search_defaults_to_1000_and_reads_the_environment(monkeypatch):
+    from knowledge_assistant.config import get_chroma_ef_search
+
+    monkeypatch.delenv("CHROMA_EF_SEARCH", raising=False)
+    assert get_chroma_ef_search() == 1000  # owner decision 2026-12-02 (option a), chroma reproducibility report
+    monkeypatch.setenv("CHROMA_EF_SEARCH", "500")
+    assert get_chroma_ef_search() == 500
+
+
+@pytest.mark.parametrize("value", ["0", "-5"])
+def test_chroma_ef_search_below_1_is_a_configuration_error(monkeypatch, value):
+    from knowledge_assistant.config import get_chroma_ef_search
+
+    monkeypatch.setenv("CHROMA_EF_SEARCH", value)
+    with pytest.raises(ConfigurationError, match="CHROMA_EF_SEARCH"):
+        get_chroma_ef_search()

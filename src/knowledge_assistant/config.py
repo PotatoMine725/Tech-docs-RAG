@@ -476,6 +476,21 @@ def get_retrieval_settings() -> RetrievalSettings:
     )
 
 
+# HNSW search depth of every Chroma collection (owner decision 2026-12-02, option a). At Chroma's default 100 the dense
+# lists differed across processes and once had the wrong top-1; from 500 up they were exact in every run on corpus 1
+# and 2, with no measured latency cost. 1000 covers every collection up to ~1000 chunks with room
+# (docs/reports/2026-12-02-chroma-retrieval-reproducibility.md). A collection is created with it and checked on open;
+# an existing one is updated once with scripts/ingestion/set_ef_search.py.
+CHROMA_EF_SEARCH_DEFAULT = 1000
+
+
+def get_chroma_ef_search() -> int:
+    value = int(os.getenv("CHROMA_EF_SEARCH", str(CHROMA_EF_SEARCH_DEFAULT)))
+    if value < 1:
+        raise ConfigurationError(f"CHROMA_EF_SEARCH={value} must be at least 1")
+    return value
+
+
 def get_keyword_index_dir(corpus: str | None = None) -> Path:
     """The FTS5 keyword index files, one per arm (ADR-0007); git-ignored, rebuilt by build_index.py. Scoped per corpus."""
     return corpus_scoped(resolve_project_path(os.getenv("KEYWORD_INDEX_DIR", "data/keyword")), corpus)
