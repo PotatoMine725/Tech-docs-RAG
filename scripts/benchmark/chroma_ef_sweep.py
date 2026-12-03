@@ -86,6 +86,8 @@ def exact_lists(path: Path, golden: Path, k: int) -> dict[str, dict[str, list[st
     out = {}
     for col in client.list_collections():
         data = client.get_collection(col.name).get(include=["embeddings"])
+        if not data["ids"]:
+            continue  # an empty collection has nothing to compare
         ids, matrix = data["ids"], np.asarray(data["embeddings"], dtype=np.float32)
         matrix /= np.linalg.norm(matrix, axis=1, keepdims=True)
         out[col.name] = {}

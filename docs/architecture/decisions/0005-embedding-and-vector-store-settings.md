@@ -127,3 +127,22 @@ Changes:
   - connection errors (`httpx.ConnectError`) are not retried by the embedder: indexing is resumable, and RAG-003 retries them on the LLM path (RAG-003 kept this rule; since then such errors are wrapped into `EmbeddingError` instead of escaping as raw `httpx` exceptions);
   - the throttle's per-minute counter lives in one process, so it resets when a script restarts.
 - **Chroma detail (installed chromadb 1.5.9).** Creating a collection with `metadata={"hnsw:space": "cosine", ...}` sets `configuration.hnsw.space = "cosine"` (checked on a scratch collection). This is the "equivalent in the installed Chroma version" named in Consequences. Collection name `kb_{chunker_config}_{model_id}`, with characters Chroma does not allow (such as `@`) changed to `-`. The metadata keeps the exact `chunker_config` and `embedding_model_id` and is checked on every open, so two settings that sanitize to the same name cannot share a collection.
+
+## Amendment 3 2026-12-02: HNSW search depth (`ef_search`) pinned in configuration
+- **Finding** (memory Phase 0, `docs/reports/2026-12-02-chroma-retrieval-reproducibility.md`). At Chroma's default
+  `ef_search=100`, the same query vectors returned different dense lists in different processes; once the top-1 was
+  wrong (0.2485 against the exact 0.3081), and the OD-9 gate reads that score.
+- **Owner decision (2026-12-02): option (a), raise `ef_search`.** The alternatives were exact flat search and
+  accepting the variation.
+- **Value: 1000, from configuration (`CHROMA_EF_SEARCH`, `config.get_chroma_ef_search`), never hard-coded.**
+  - In the sweep (5 fresh processes per value, index copies, top-15 vs exact cosine), 500, 1000 and 2000 were exact in
+    every run on all four EmbeddingGemma collections (corpus 1: 733 / 859 chunks; corpus 2: 1,045 / 840). The one
+    exception, on corpus 1 arm A, is a tie between two identical duplicate chunks (doc 17).
+  - Latency was unchanged (median ~2.3 ms per query at 100 and 500).
+- **Mechanics** (`ChromaVectorStore`):
+  - a new collection is created with the configured value;
+  - opening a collection with another value raises `VectorStoreError` that names the fix;
+  - `scripts/ingestion/set_ef_search.py` updates existing collections once (`collection.modify`; vectors untouched).
+  - Nothing changes a collection silently on open.
+- **Effect:** retrieval results change on purpose: exact instead of approximate. Retrieval and evaluation numbers from
+  before and after the update are not directly comparable.

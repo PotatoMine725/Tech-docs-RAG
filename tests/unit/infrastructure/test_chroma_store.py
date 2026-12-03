@@ -4,7 +4,11 @@ import pytest
 from knowledge_assistant.core.exceptions import VectorStoreError
 from knowledge_assistant.core.interfaces.embedding import EmbeddingTask
 from knowledge_assistant.core.models import DocumentChunk
-from knowledge_assistant.infrastructure.vector_store.chromadb.chroma_store import ChromaVectorStore, collection_name
+from knowledge_assistant.infrastructure.vector_store.chromadb.chroma_store import (
+    ChromaVectorStore,
+    collection_name,
+    set_ef_search_all,
+)
 from tests.fakes import FakeEmbedder
 
 CONFIG = "header-1600"
@@ -140,3 +144,41 @@ def test_top_k_larger_than_the_collection_returns_everything(tmp_path):
     store = ChromaVectorStore(tmp_path / "chroma", CONFIG, MODEL)
     store.upsert([make_chunk(0), make_chunk(1)], [[1.0, 0.0], [0.0, 1.0]])
     assert len(store.search([1.0, 0.0], top_k=5)) == 2
+
+
+# ---- ef_search (owner decision 2026-12-02, option a; docs/reports/2026-12-02-chroma-retrieval-reproducibility.md)
+
+def test_a_new_collection_searches_with_the_configured_ef_search(tmp_path):
+    store = ChromaVectorStore(tmp_path / "chroma", CONFIG, MODEL, ef_search=777)
+    assert store.index_ef_search == 777
+    assert ChromaVectorStore(tmp_path / "chroma", CONFIG, MODEL, ef_search=777, create=False).index_ef_search == 777
+
+
+def test_the_default_ef_search_comes_from_configuration(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHROMA_EF_SEARCH", "321")
+    assert ChromaVectorStore(tmp_path / "chroma", CONFIG, MODEL).index_ef_search == 321
+
+
+def test_opening_a_collection_with_another_ef_search_is_refused_and_names_the_fix(tmp_path):
+    path = tmp_path / "chroma"
+    ChromaVectorStore(path, CONFIG, MODEL, ef_search=100)
+    with pytest.raises(VectorStoreError, match="ef_search=100.*1000.*set_ef_search"):
+        ChromaVectorStore(path, CONFIG, MODEL, ef_search=1000, create=False)
+
+
+def test_apply_ef_search_updates_an_old_collection_and_it_then_opens(tmp_path):
+    path = tmp_path / "chroma"
+    ChromaVectorStore(path, CONFIG, MODEL, ef_search=100).upsert([make_chunk(0)], [[1.0, 0.0]])
+    changes = set_ef_search_all(path, 1000)
+    assert changes == [(collection_name(CONFIG, MODEL), 100, 1000)]
+    reopened = ChromaVectorStore(path, CONFIG, MODEL, ef_search=1000, create=False)
+    assert reopened.index_ef_search == 1000 and reopened.count() == 1
+
+
+def test_set_ef_search_all_dry_run_reports_without_changing(tmp_path):
+    path = tmp_path / "chroma"
+    ChromaVectorStore(path, CONFIG, MODEL, ef_search=100)
+    ChromaVectorStore(path, "fixed-1600", MODEL, ef_search=1000)
+    changes = set_ef_search_all(path, 1000, dry_run=True)
+    assert changes == [(collection_name(CONFIG, MODEL), 100, 1000)]  # the one already at 1000 is not listed
+    assert ChromaVectorStore(path, CONFIG, MODEL, ef_search=100, create=False).index_ef_search == 100

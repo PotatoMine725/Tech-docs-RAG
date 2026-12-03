@@ -3,6 +3,13 @@
 One persistent collection per arm. Its name carries the chunker config and the embedding model id,
 so changing either can never silently reuse an old collection; its metadata records both exactly
 and is checked on every open.
+
+Search depth (owner decision 2026-12-02, option a): every collection searches with `ef_search` from configuration
+(CHROMA_EF_SEARCH). At Chroma's default 100 the HNSW search was approximate enough to return different lists in
+different processes, once with the wrong top-1 (docs/reports/2026-12-02-chroma-retrieval-reproducibility.md). A new
+collection is created with it; opening one with another value is refused, because its results would differ from the
+configured ones. `set_ef_search_all` (scripts/ingestion/set_ef_search.py) updates existing collections once; nothing
+changes a collection silently on open.
 """
 
 import json
@@ -11,9 +18,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import chromadb
+from chromadb.api.collection_configuration import UpdateCollectionConfiguration, UpdateHNSWConfiguration
 from chromadb.config import Settings
 from chromadb.errors import NotFoundError
 
+from knowledge_assistant.config import get_chroma_ef_search
 from knowledge_assistant.core.exceptions import VectorStoreError
 from knowledge_assistant.core.models import DocumentChunk, RetrievedChunk
 
@@ -27,6 +36,33 @@ def collection_name(chunker_config: str, embedding_model_id: str) -> str:
     """`kb_{chunker_config}_{model_id}`; characters Chroma forbids (e.g. '@') become '-'."""
     name = NAME_CHARS.sub("-", f"kb_{chunker_config}_{embedding_model_id}")
     return name.strip("-._") or "kb"
+
+
+def _ef_search_of(collection) -> int | None:
+    """The `ef_search` a collection searches with, from its stored configuration (None when not recorded)."""
+    hnsw = (getattr(collection, "configuration_json", None) or {}).get("hnsw") or {}
+    value = hnsw.get("ef_search")
+    return int(value) if value is not None else None
+
+
+def _set_ef_search(collection, ef_search: int) -> None:
+    collection.modify(configuration=UpdateCollectionConfiguration(hnsw=UpdateHNSWConfiguration(ef_search=ef_search)))
+
+
+def set_ef_search_all(path: str | Path, ef_search: int, dry_run: bool = False) -> list[tuple[str, int | None, int]]:
+    """Set `ef_search` on every collection at `path` that does not have it yet; [(name, old, new)] of those.
+    `dry_run` only lists them. The one place that changes an existing collection's search depth."""
+    client = chromadb.PersistentClient(path=str(path), settings=SETTINGS)
+    changes = []
+    for listed in client.list_collections():
+        collection = client.get_collection(listed.name, embedding_function=None)
+        old = _ef_search_of(collection)
+        if old == ef_search:
+            continue
+        if not dry_run:
+            _set_ef_search(collection, ef_search)
+        changes.append((collection.name, old, ef_search))
+    return sorted(changes)
 
 
 def chunk_to_metadata(chunk: DocumentChunk) -> dict[str, str | int]:
@@ -70,10 +106,12 @@ class ChromaVectorStore:
     """`create=False` opens read-only: a missing collection then behaves as empty (for dry runs)."""
 
     def __init__(
-        self, path: str | Path, chunker_config: str, embedding_model_id: str, create: bool = True
+        self, path: str | Path, chunker_config: str, embedding_model_id: str, create: bool = True,
+        ef_search: int | None = None,
     ) -> None:
         self.chunker_config = chunker_config
         self.embedding_model_id = embedding_model_id
+        self.ef_search = ef_search if ef_search is not None else get_chroma_ef_search()
         self.name = collection_name(chunker_config, embedding_model_id)
         self._client = chromadb.PersistentClient(path=str(path), settings=SETTINGS)
         try:
@@ -91,8 +129,10 @@ class ChromaVectorStore:
                     },
                     embedding_function=None,
                 )
+                _set_ef_search(self._collection, self.ef_search)
         if self._collection is not None:
             self._check_metadata(self._collection.metadata or {})
+            self._check_ef_search()
 
     def _check_metadata(self, metadata: dict) -> None:
         expected = {
@@ -103,6 +143,19 @@ class ChromaVectorStore:
         wrong = {key: metadata.get(key) for key, value in expected.items() if metadata.get(key) != value}
         if wrong:
             raise VectorStoreError(f"collection {self.name} was built with different settings: {wrong}")
+
+    def _check_ef_search(self) -> None:
+        found = self.index_ef_search
+        if found != self.ef_search:
+            raise VectorStoreError(
+                f"collection {self.name} searches with ef_search={found}, the configuration says {self.ef_search} "
+                "(CHROMA_EF_SEARCH); update the collections once with scripts/ingestion/set_ef_search.py"
+            )
+
+    @property
+    def index_ef_search(self) -> int | None:
+        """The `ef_search` stored in the collection (None when there is no collection)."""
+        return _ef_search_of(self._collection) if self._collection is not None else None
 
     @property
     def exists(self) -> bool:
