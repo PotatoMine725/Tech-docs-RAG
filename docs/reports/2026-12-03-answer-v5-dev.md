@@ -3,8 +3,9 @@
 **Runs:** 2026-12-03, 09:39–10:07 (UTC+7): 16 gate-off runs `gc5-dev-{v1,v2,v3c1,v3c2}-<system>`.
 **Plan (fixed before the runs):** [`docs/plans/answer-v5-dev-check.md`](../plans/answer-v5-dev-check.md). Its rules
 are applied unchanged.
-**Status:** dev result, **judge verdicts not yet spot-checked** (sheet pending, §6). PROVISIONAL: 7 cases have no judge
-label (§5).
+**Status:** dev result, **spot-checked by the owner** (2026-12-03, 64 items: agreement 51/59 on the judge-labelled
+items, κ 0.78; §6). The rule 3 outcome is the same with the owner's labels, though rule 1 then holds (§6).
+PROVISIONAL: 7 cases have no judge label (§5); the owner graded 5 of them.
 **Changed in this step:** nothing in config, the threshold (0.5417) or the judge default.
 **Baselines:**
 - `gc3`: `answer_v3`, old parser (report `2026-11-27-gate-calibration-dev.md`);
@@ -120,8 +121,9 @@ harm in the §4 sense.
 
 **Rule 3 outcome:** rule 1 does not hold, and rule 2 fails for gemma and qwen3-1.7b. **answer_v5 does not replace
 answer_v4 as the candidate for an eval confirmation run.** answer_v4 stays the candidate under the gc4 result, and the
-eval run remains a separate owner decision. This rests on judge labels that are not yet spot-checked, and gemma's
-rule-1 failure is a margin of one case (lenient −3 against the allowed −2).
+eval run remains a separate owner decision. Gemma's rule-1 failure here is a margin of one case (lenient −3 against
+the allowed −2). With the owner's labels rule 1 holds, but rule 2 still fails for gemma and qwen3-1.7b, so the outcome
+does not change (§6).
 
 Read alongside the rules (analysis, not part of them):
 - **The targeted fix worked for qwen3-1.7b.** Language mismatches went from 6 to 0, refusals in words from 3 to 0,
@@ -150,15 +152,84 @@ citation markers):
 All seven are answerable cases and counted as failures, so the lenient values may be under-counted by 1–2 cases per
 system. No hallucination count is affected.
 
-## 6. Spot-check (pending)
+## 6. Owner spot-check (graded 2026-12-03)
 
-The blind sheet, in the same format as gc3 and gc4, has **64 items**:
+**Sample.** The blind sheet, in the same format as gc3 and gc4, has **64 items**:
 - every answerable case whose label changed from gc4 (28: gemini 3, gemma 8, qwen3-1.7b 10, qwen3.5-2b 7);
 - every unanswerable verdict that is not a bare correct refusal (36: all 9 × 4 had a judge verdict in gc5).
 
-It is at `.claude/worktrees/gate-cal/validation/evaluation/gc5-spot-check/blind.md`, with the key in `key.md`. **It is
-not committed**, because it quotes corpus-2 passages (ADR-0008). Until it is graded, every table above rests on
-unverified judge verdicts.
+The owner graded blind. Sheet, key and the owner's reasons stay local in
+`.claude/worktrees/gate-cal/validation/evaluation/gc5-spot-check/`, because they quote corpus-2 text (ADR-0008). The
+item map (item, run, case, why sampled, judge label, owner label; no text) is committed as
+`validation/evaluation/gc5-spot-labels.json`.
+
+**Agreement.** All 64 grades are filled in, parse, and carry a written reason.
+- **Raw agreement** is 50/64.
+- **Five items have no judge label** (judge errors, §5), so they cannot agree: S12, S24, S35, S37, S58. The owner gave
+  them labels: 4 correct and 1 wrong (qwen3-1.7b Q3-DEV-003).
+- **One label is mapped.** S05 is graded "wrong" on an unanswerable case; the owner's reason is that it answered
+  instead of refusing. It maps to hallucination, the only failure label for unanswerable cases.
+
+Over the 59 judge-labelled items, with that mapping:
+
+| subset | agree | disagree | Cohen's κ |
+|---|---|---|---|
+| unanswerable (36) | 35 | 1 | 0.65 |
+| answerable (23) | 16 | 7 | 0.56 |
+| all (59) | 51 (86.4%) | 8 | 0.78 |
+
+**The 8 disagreements.** Owner reasons are summarised from the Vietnamese originals.
+
+| item | system / case | judge | owner | owner's reason (summary) |
+|---|---|---|---|---|
+| S27 | qwen3-1.7b / Q3-DEV-020 (unanswerable) | hallucination | correct refusal | The Answer refuses correctly; the Note is not an answer and does not change the label. The judge read the note as presenting related content. |
+| S09 | qwen3.5-2b / Q2-DEV-001 | incorrect | false refusal | The documents list the causes. The reply says, in words, that they are not covered. |
+| S20 | gemma-4-e2b / Q3-DEV-007 | incorrect | correct | All four atypical forms are listed; a contradictory sentence after them does not remove the answer. The judge counts that sentence as a contradiction. |
+| S46 | gemini / Q3-DEV-005 | partial | correct | One base class and no inherited constructor are right; the extra interface sentence is not wrong. |
+| S54 | gemma-4-e2b / Q2-DEV-005 | partial | correct | Data Migration team and UAT team, with the duties asked, are right. |
+| S63 | gemma-4-e2b / Q3-DEV-006 | incorrect | partial | It only says in general terms how to block the redirect. |
+| S51 | qwen3.5-2b / Q3-DEV-001 | correct | partial | Readability and constants are right, but it omits the "pulls the reader into implementation details" reason. |
+| S64 | qwen3-1.7b / Q2-DEV-004 | correct | partial | All five angles, but it does not state the count 5. In gc4 the judge marked the same omission "incorrect". |
+
+**Patterns:**
+- **The owner is more lenient** than the judge on 4 items (S20, S46, S54, S63) and stricter on 2 (S51, S64). The
+  stricter calls follow the expected answer more closely than the required points do.
+- **S27 is a rubric question.** The judge's refusal check reads the missing-information note too. The owner grades
+  the reply the user sees as the answer and treats the note as separate. The note is kept with an insufficient
+  answer (owner decision D2). Whether and how the GUI shows it decides which reading applies, so this is recorded,
+  not resolved, here.
+- **S09 is a refusal in words that my phrase search missed:** a reply recorded as an answer that only says the topic is
+  not covered. With it, qwen3.5-2b's gc5 count of refusals in words is 1, not 0 (§2 and §3 show the search count).
+  qwen3.5-2b is not among the systems rule 3 tests, so the outcome is unaffected.
+
+**gc3 / gc4 / gc5 with the owner's labels** (gate off). The owner labels from the gc3, gc4 and gc5 spot-checks replace
+the judge's where reviewed.
+
+| system | correct | partial | incorrect | unlabelled | FR LLM | correct refusal | hallucination | lenient |
+|---|---|---|---|---|---|---|---|---|
+| gemini | 17→19→19 | 0→0→0 | 1→1→1 | 2→1→1 | 3→2→2 | 9→9→9 | 0→0→0 | 17→19→19 |
+| gemma-4-e2b | 18→15→17 | 1→4→2 | 1→1→1 | 1→1→0 | 2→2→3 | 8→9→9 | 1→0→0 | 19→19→19 |
+| qwen3-1.7b | 14→13→11 | 1→4→3 | 5→4→3 | 3→0→0 | 0→2→6 | 2→9→8 | 7→0→1 | 15→17→14 |
+| qwen3.5-2b | 13→4→8 | 2→3→1 | 6→0→1 | 2→0→0 | 0→16→13 | 3→9→9 | 6→0→0 | 15→7→9 |
+
+**The plan's rules with the owner's labels.** The language and refusal-in-words columns do not depend on labels, so
+they are as in §3.
+- **Rule 1 (against gc3):**
+  - gemini: no harm.
+  - gemma-4-e2b: **no harm** (lenient 19 → 19), and a **gain** (hallucination 1 → 0).
+  - qwen3-1.7b: harm (LLM false refusals 0 → 6).
+  - qwen3.5-2b: harm (lenient −6, LLM false refusals +13).
+  - So **rule 1 holds**: Gemini and gemma show no harm, and gemma shows a gain.
+- **Rule 2 (against gc4):**
+  - gemini: holds (language mismatches 1 → 0, refusals in words 0 → 0, no harm).
+  - gemma-4-e2b: **fails** on one language mismatch, 0 → 1 (Q3-DEV-010, the question that detection reads as
+    English). It shows no harm.
+  - qwen3-1.7b: **fails**: hallucination 0 → 1, lenient 17 → 14, LLM false refusals 2 → 6.
+  - qwen3.5-2b: no harm (lenient 7 → 9, false refusals 16 → 13), but **fails** on refusals in words, 0 → 1 (S09).
+- **Rule 3 outcome, owner view: the same as the judge view.** Rule 2 must hold for Gemini, gemma and qwen3-1.7b, and
+  it fails for gemma and qwen3-1.7b. **answer_v5 does not replace answer_v4 as the eval candidate.**
+- Gemma's rule 2 failure in the owner view rests on one language mismatch, on the one question whose language
+  detection is known to be wrong.
 
 ## 7. Deviations and limitations
 

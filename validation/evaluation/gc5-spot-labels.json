@@ -1,0 +1,514 @@
+[
+ {
+  "item": "S01",
+  "run": "gc5-dev-v3c1-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-004",
+  "why": "changed incorrect -> false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S02",
+  "run": "gc5-dev-v3c2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-010",
+  "why": "changed partially_correct -> correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S03",
+  "run": "gc5-dev-v1-qwen3-1.7b-q4_k_m",
+  "case": "Q-DEV-005",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S04",
+  "run": "gc5-dev-v3c1-gemini",
+  "case": "Q3-DEV-015",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S05",
+  "run": "gc5-dev-v3c2-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-017",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "incorrect"
+ },
+ {
+  "item": "S06",
+  "run": "gc5-dev-v1-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q-DEV-006",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S07",
+  "run": "gc5-dev-v1-gemma-4-e2b-it-q4_k_m",
+  "case": "Q-DEV-005",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S08",
+  "run": "gc5-dev-v3c2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-008",
+  "why": "changed partially_correct -> correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S09",
+  "run": "gc5-dev-v2-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q2-DEV-001",
+  "why": "changed false_refusal -> incorrect",
+  "judge": "incorrect",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S10",
+  "run": "gc5-dev-v3c1-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-015",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S11",
+  "run": "gc5-dev-v2-gemini",
+  "case": "Q2-DEV-004",
+  "why": "changed incorrect -> correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S12",
+  "run": "gc5-dev-v3c1-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-001",
+  "why": "changed correct -> None",
+  "judge": null,
+  "owner": "correct"
+ },
+ {
+  "item": "S13",
+  "run": "gc5-dev-v3c2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-013",
+  "why": "changed incorrect -> correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S14",
+  "run": "gc5-dev-v2-qwen3-1.7b-q4_k_m",
+  "case": "Q2-DEV-002",
+  "why": "changed incorrect -> false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S15",
+  "run": "gc5-dev-v3c2-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-020",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S16",
+  "run": "gc5-dev-v2-qwen3-1.7b-q4_k_m",
+  "case": "Q2-DEV-001",
+  "why": "changed correct -> partially_correct",
+  "judge": "partially_correct",
+  "owner": "partially_correct"
+ },
+ {
+  "item": "S17",
+  "run": "gc5-dev-v3c1-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-016",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S18",
+  "run": "gc5-dev-v2-gemini",
+  "case": "Q2-DEV-006",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S19",
+  "run": "gc5-dev-v3c2-gemini",
+  "case": "Q3-DEV-019",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S20",
+  "run": "gc5-dev-v3c2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-007",
+  "why": "changed correct -> incorrect",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S21",
+  "run": "gc5-dev-v3c2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-018",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S22",
+  "run": "gc5-dev-v3c2-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-011",
+  "why": "changed false_refusal -> correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S23",
+  "run": "gc5-dev-v2-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q2-DEV-006",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S24",
+  "run": "gc5-dev-v3c1-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-003",
+  "why": "changed incorrect -> None",
+  "judge": null,
+  "owner": "incorrect"
+ },
+ {
+  "item": "S25",
+  "run": "gc5-dev-v2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q2-DEV-006",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S26",
+  "run": "gc5-dev-v3c1-gemini",
+  "case": "Q3-DEV-016",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S27",
+  "run": "gc5-dev-v3c2-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-020",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S28",
+  "run": "gc5-dev-v3c1-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-016",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S29",
+  "run": "gc5-dev-v3c2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-017",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S30",
+  "run": "gc5-dev-v3c2-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-018",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S31",
+  "run": "gc5-dev-v1-qwen3-1.7b-q4_k_m",
+  "case": "Q-DEV-006",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S32",
+  "run": "gc5-dev-v3c2-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-008",
+  "why": "changed correct -> false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S33",
+  "run": "gc5-dev-v3c2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-020",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S34",
+  "run": "gc5-dev-v3c1-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-002",
+  "why": "changed correct -> false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S35",
+  "run": "gc5-dev-v3c1-gemini",
+  "case": "Q3-DEV-006",
+  "why": "changed correct -> None",
+  "judge": null,
+  "owner": "correct"
+ },
+ {
+  "item": "S36",
+  "run": "gc5-dev-v3c2-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-017",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S37",
+  "run": "gc5-dev-v3c1-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-004",
+  "why": "changed partially_correct -> None",
+  "judge": null,
+  "owner": "correct"
+ },
+ {
+  "item": "S38",
+  "run": "gc5-dev-v1-gemini",
+  "case": "Q-DEV-005",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S39",
+  "run": "gc5-dev-v3c1-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-015",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S40",
+  "run": "gc5-dev-v1-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q-DEV-005",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S41",
+  "run": "gc5-dev-v3c2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-019",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S42",
+  "run": "gc5-dev-v1-gemini",
+  "case": "Q-DEV-006",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S43",
+  "run": "gc5-dev-v3c2-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-019",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S44",
+  "run": "gc5-dev-v1-gemma-4-e2b-it-q4_k_m",
+  "case": "Q-DEV-006",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S45",
+  "run": "gc5-dev-v2-qwen3-1.7b-q4_k_m",
+  "case": "Q2-DEV-006",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S46",
+  "run": "gc5-dev-v3c1-gemini",
+  "case": "Q3-DEV-005",
+  "why": "changed correct -> partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S47",
+  "run": "gc5-dev-v3c2-gemini",
+  "case": "Q3-DEV-017",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S48",
+  "run": "gc5-dev-v3c1-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-005",
+  "why": "changed false_refusal -> incorrect",
+  "judge": "incorrect",
+  "owner": "incorrect"
+ },
+ {
+  "item": "S49",
+  "run": "gc5-dev-v3c2-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-019",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S50",
+  "run": "gc5-dev-v3c1-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-015",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S51",
+  "run": "gc5-dev-v3c1-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-001",
+  "why": "changed false_refusal -> correct",
+  "judge": "correct",
+  "owner": "partially_correct"
+ },
+ {
+  "item": "S52",
+  "run": "gc5-dev-v3c2-gemini",
+  "case": "Q3-DEV-018",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S53",
+  "run": "gc5-dev-v3c2-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-010",
+  "why": "changed incorrect -> correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S54",
+  "run": "gc5-dev-v2-gemma-4-e2b-it-q4_k_m",
+  "case": "Q2-DEV-005",
+  "why": "changed correct -> partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S55",
+  "run": "gc5-dev-v3c2-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-009",
+  "why": "changed partially_correct -> incorrect",
+  "judge": "incorrect",
+  "owner": "incorrect"
+ },
+ {
+  "item": "S56",
+  "run": "gc5-dev-v3c2-gemini",
+  "case": "Q3-DEV-020",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S57",
+  "run": "gc5-dev-v3c1-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-006",
+  "why": "changed partially_correct -> correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S58",
+  "run": "gc5-dev-v3c1-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-004",
+  "why": "changed incorrect -> None",
+  "judge": null,
+  "owner": "correct"
+ },
+ {
+  "item": "S59",
+  "run": "gc5-dev-v2-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q2-DEV-005",
+  "why": "changed partially_correct -> correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S60",
+  "run": "gc5-dev-v3c2-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-018",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S61",
+  "run": "gc5-dev-v3c1-qwen3.5-2b-instruct-q4_k_m",
+  "case": "Q3-DEV-016",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S62",
+  "run": "gc5-dev-v3c2-qwen3-1.7b-q4_k_m",
+  "case": "Q3-DEV-012",
+  "why": "changed correct -> false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S63",
+  "run": "gc5-dev-v3c1-gemma-4-e2b-it-q4_k_m",
+  "case": "Q3-DEV-006",
+  "why": "changed None -> incorrect",
+  "judge": "incorrect",
+  "owner": "partially_correct"
+ },
+ {
+  "item": "S64",
+  "run": "gc5-dev-v2-qwen3-1.7b-q4_k_m",
+  "case": "Q2-DEV-004",
+  "why": "changed incorrect -> correct",
+  "judge": "correct",
+  "owner": "partially_correct"
+ }
+]
