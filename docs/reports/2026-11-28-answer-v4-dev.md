@@ -4,8 +4,9 @@
 `gc3` runs of 2026-11-27.
 **Plan (fixed before the runs):** [`docs/plans/answer-v4-dev-comparison.md`](../plans/answer-v4-dev-comparison.md).
 Its rule is applied unchanged.
-**Status:** dev result, **judge verdicts not yet spot-checked** (sheet pending, §6). PROVISIONAL for Gemini and gemma:
-one unlabelled case each (§5).
+**Status:** dev result, **spot-checked by the owner** (2026-12-03, 68 items: agreement 61/68, κ 0.84; §6). The §3
+outcome is the same with the owner's labels. PROVISIONAL for Gemini and gemma: one unlabelled case each (§5), and
+neither was in the spot-check sample.
 **Changed in this step:** nothing in config, the threshold (0.5417) or the judge default.
 **Dev only:** these 32 cases are not an evaluation result. The answer_v4 draft cites some of these failures, so any
 gain here is optimistic.
@@ -142,16 +143,93 @@ Two judge errors are left after the judge pass and two retry passes. Both are th
 Both cases are answerable and counted as failures, which is why Gemini and gemma are PROVISIONAL. The Qwen runs have
 none.
 
-## 6. Spot-check (pending)
+## 6. Owner spot-check (graded 2026-12-03)
 
-The blind sheet, in the same format as gc3, has **68 items**:
+**Sample.** The blind sheet, in the same format as gc3, has **68 items**:
 - every gc4 unanswerable case (36 = 9 × 4);
-- every answerable case whose label changed from gc3 (32: gemini 3, gemma 7, qwen3-1.7b 5, qwen3.5-2b 18);
-- a shuffled order, with systems and sets hidden.
+- every answerable case whose label changed from gc3 (32: gemini 3, gemma 7, qwen3-1.7b 5, qwen3.5-2b 18).
 
-It is at `.claude/worktrees/gate-cal/validation/evaluation/gc4-spot-check/blind.md`, with the key in `key.md`. **It is
-not committed**, because it quotes corpus-2 passages (ADR-0008). Until it is graded, every table above rests on
-unverified judge verdicts.
+The owner graded blind, without system, set or judge label. Sheet, key and the owner's written reasons stay local in
+`.claude/worktrees/gate-cal/validation/evaluation/gc4-spot-check/`, because they quote corpus-2 passages (ADR-0008).
+The item map (item, run, case, why sampled, judge label, owner label; no text) is committed as
+`validation/evaluation/gc4-spot-labels.json`.
+
+**Agreement.** All 68 grades are filled in and parse. Every item carries a written reason.
+
+| subset | agree | disagree | Cohen's κ |
+|---|---|---|---|
+| unanswerable (36) | 36 | 0 | undefined: every one of the 36 is a correct refusal for both judge and owner |
+| answerable (32) | 25 | 7 | 0.65 |
+| all (68) | 61 (89.7%) | 7 | 0.84 |
+
+**The 7 disagreements, all on answerable cases.** The owner's reasons are summarised in English; the originals are
+Vietnamese and stay in the local sheet.
+
+| item | system / case | judge | owner | owner's reason | judge's reason |
+|---|---|---|---|---|---|
+| S02 | gemma-4-e2b / Q3-DEV-005 | incorrect | partial | Right number of base classes, wrong about constructors being inherited. | Contradicts the ground truth (constructor claim). |
+| S07 | qwen3.5-2b / Q3-DEV-004 | incorrect | partial | States the disposal rule correctly, then contradicts itself on who disposes. | P2 not covered, contradiction. |
+| S13 | qwen3-1.7b / Q3-DEV-004 | incorrect | partial | Main points right, but it opens with "not in the documents" and omits the condition for self-created services. | Both points covered, plus an unsupported contradicting claim ("the developer is responsible for disposing"). |
+| S14 | gemma-4-e2b / Q3-DEV-013 | incorrect | **hallucination** | Invents 50%; the document puts 25% in the 60% band. | Wrong value, contradicts. |
+| S28 | qwen3-1.7b / Q2-DEV-004 | incorrect | partial | Lists all five angles, but does not state the count 5 that the question asks for. | The required point "5 angles" is not covered. |
+| S30 | gemma-4-e2b / Q2-DEV-001 | partial | **correct** | Lists all cause groups of the expected answer. | P1 only partly covered. |
+| S36 | gemini / Q2-DEV-004 | incorrect | **correct** | States 5 and all five angles. | Flags "instead of duplicating 1 video to 50 accounts" (wording from the source) as a contradiction. |
+
+**Patterns in the disagreements:**
+- **Contradiction rule:** in 4 of the 7 (S02, S07, S13, S28) the owner gives partial credit where `mapping.py` turns
+  any contradiction into "incorrect". This is a rubric difference, not a judge misreading.
+- **Judge too strict:** S30 and S36 are judge errors in the owner's view. S36 penalises source wording.
+- **Hallucination on an answerable case:** S14 is a label the mapping only uses for unanswerable cases. In the owner
+  view below it counts as incorrect.
+
+**Recomputed with the owner's labels.** The owner's label replaces the judge's for the 68 reviewed gc4 items and, as
+in the gc3 report, for the 44 reviewed gc3 items. Gate off:
+
+| system | correct | partial | incorrect | unlabelled | FR LLM | correct refusal | hallucination | lenient |
+|---|---|---|---|---|---|---|---|---|
+| gemini | 17→19 | 0→0 | 1→1 | 2→1 | 3→2 | 9→9 | 0→0 | 17→19 |
+| gemma-4-e2b | 18→15 | 1→4 | 1→1 | 1→1 | 2→2 | 8→9 | 1→0 | 19→19 |
+| qwen3-1.7b | 14→13 | 1→4 | 5→4 | 3→0 | 0→2 | 2→9 | 7→0 | 15→17 |
+| qwen3.5-2b | 13→4 | 2→3 | 6→0 | 2→0 | 0→16 | 3→9 | 6→0 | 15→7 |
+
+At the current gate 0.5417 (owner view), lenient gc3 → gc4 is: gemini 11 → 13, gemma-4-e2b 14 → 13, qwen3-1.7b
+10 → 12, qwen3.5-2b 10 → 5. Hallucination is 0 for every system in gc4.
+
+**Plan §4 rule with the owner's labels:**
+
+| system | hallucination | lenient | LLM false refusal | no harm | gain |
+|---|---|---|---|---|---|
+| gemini | 0 → 0 | 17 → 19 | 3 → 2 | yes | no |
+| gemma-4-e2b | 1 → 0 | 19 → 19 | 2 → 2 | yes | yes |
+| qwen3-1.7b | 7 → 0 | 15 → 17 | 0 → 2 | yes | yes |
+| qwen3.5-2b | 6 → 0 | 15 → 7 | 0 → 16 | **no** | no |
+
+**Outcome, owner view:** the same as the judge view (§3). Gemini and gemma show no harm, and gemma and qwen3-1.7b
+show a gain, so **answer_v4 may be proposed as the default text-format prompt.** The same limits apply: this is a dev
+result and optimistic, and an eval confirmation run is the owner's decision before any default or local-model change.
+
+**What the owner's reasons show:**
+- **gemma-4-e2b correct → partial is real, but smaller than the judge says.**
+  - Confirmed: Q3-DEV-008 (omits the density and borders of the opacity), Q3-DEV-004 (does not clearly say "do not
+    dispose resolved services") and Q3-DEV-005 (wrong on constructors). Q3-DEV-013 got worse: an invented 50%.
+  - Overturned: Q2-DEV-001 is correct.
+  - Owner view: strict 18 → 15, lenient 19 → 19. answer_v4 seems to make gemma's answers shorter or less complete on
+    a few cases.
+- **qwen3.5-2b over-refusal is confirmed on every sampled case.** All 16 of its gc4 refusals on answerable cases were
+  sampled, and the owner graded every one a false refusal: "the document contains the answer". The
+  decide-first step makes this model refuse answers that are in the passages, including retrieved, single-passage
+  facts (Q3-DEV-013 60%, Q3-DEV-011 platform_handle).
+- **qwen3-1.7b language and refusal format: a prompt side effect.** The owner noted on S51 / S59 that "the system
+  flag is wrong, but the reply is a correct refusal". The cause is answer_v4's English phrase for partial answers:
+  - qwen3-1.7b copies "Not in the documents:" verbatim and goes on in English. That gives 6 language mismatches:
+    Q-DEV-006, Q3-DEV-004, -005, -006, -010, -018.
+  - It sometimes uses the phrase as a whole refusal without the sentinel (Q3-DEV-015, Q3-DEV-019:
+    `insufficient = False`, shown as an answer), and once as a template echo ("Not in the documents: what is
+    missing", Q3-DEV-005).
+  - The prompt phrase should be localised, or the partial-answer form re-designed, before any adoption. That is a
+    note for a later prompt version; nothing is changed here.
+- **Unanswerable cases:** the owner agrees that all 36 gc4 replies are correct refusals. With answer_v4 + O1, no
+  system showed a single hallucination on the 9 unanswerable dev questions.
 
 ## 7. Deviations
 
@@ -160,6 +238,7 @@ unverified judge verdicts.
 | D1 | **Late sentinels in Gemini's raw text are not measurable.** `records.jsonl` keeps the parsed answer only; with O1, the text before a sentinel is dropped. Raw replies were captured for the local models (`llm_capture.py`) but not for Gemini. | The Gemini late-sentinel cell is n/a. The §3 gain test for Gemini can only use hallucination. Its outcome does not depend on it, because Gemini needs "no harm" only. |
 | D2 | **Two changes in one arm** (prompt and parser). This is planned (§1), not a deviation from the plan, but the table cannot separate the two effects. | The parser-only effect on `answer_v3` is the gc3 §8.5 simulation. |
 | D3 | **Each run had three judge passes** (one pass and two retry passes). Gemini gc4 v3c1 got its third pass in a separate invocation, after the gemma batch. | None. The same two errors persisted. |
+| D4 | **Retrieval was not exact-reproducible in general.** PR #47 found that Chroma at the default `ef_search` = 100 is not reproducible (one top-1 0.2485 against the exact 0.3081). The gc3 and gc4 indexes were at that default: the collections set no `hnsw:search_ef`, checked read-only on 2026-12-03, and PR #47's migration has not run on them. So the dense top-1 scores, the gate input used in every gate-0.5417 simulation and in `gate_calibration.py`, are HNSW approximations that may differ from exact search. | Within this comparison retrieval was **identical**: `llm_run_summary.py --reference` reports the same chunk ids in the same order for all 16 gc3/gc4 pairs. The gc3-vs-gc4 difference is therefore not a retrieval effect. Absolute top-1 values and the simulated-gate rows may shift under exact search. |
 
 Gemini answer requests: 32. Judge requests: about 115 flash-lite calls. Bare refusals need no judge call.
 
