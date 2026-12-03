@@ -110,12 +110,20 @@ def test_empty_reply_is_a_generation_error(text):
         parse_answer_text(text)
 
 
-def test_answer_v4_template_is_text_format_with_all_placeholders():
+@pytest.mark.parametrize("version", ["answer_v4", "answer_v5"])
+def test_answer_v4_v5_templates_are_text_format_with_all_placeholders(version):
     from pathlib import Path
 
     from knowledge_assistant.application.generation.prompt_builder import PromptBuilder
 
-    text = (Path(__file__).resolve().parents[3] / "config" / "prompts" / "answer_v4.md").read_text(encoding="utf-8")
-    builder = PromptBuilder(text, "answer_v4")
+    text = (Path(__file__).resolve().parents[3] / "config" / "prompts" / f"{version}.md").read_text(encoding="utf-8")
+    builder = PromptBuilder(text, version)
     assert builder.answer_format == "text"
     assert all(name in builder.template for name in ("{passages}", "{question}", "{answer_language}"))
+
+
+def test_answer_v5_has_no_fixed_english_partial_phrase():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[3] / "config" / "prompts" / "answer_v5.md").read_text(encoding="utf-8")
+    assert "Not in the documents:" not in text
