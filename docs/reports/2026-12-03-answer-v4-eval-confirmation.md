@@ -5,9 +5,9 @@
 §5 rule is applied unchanged.
 **Status:**
 - Gemini and gemma are complete and judged. **The §5 outcome is decided by them.**
-- qwen3-1.7b (information only) is **not fully judged**: the judge's daily quota ran out (§6). Its judging resumes after
-  the quota reset, and its tables are marked INCOMPLETE.
-- Judge verdicts are **not yet spot-checked** (sheet part 1 is pending, §7).
+- qwen3-1.7b (information only) is now **fully judged**. The judge's daily quota ran out on 2026-12-03, and its judging
+  finished on 2026-12-04 after the reset, with the same judge model (§6).
+- Judge verdicts are **not yet spot-checked** (sheet parts 1 and 2 are pending, §7).
 
 **Changed in this step:** nothing in config, the threshold (0.5417) or the default prompt.
 
@@ -65,8 +65,8 @@ Answerable n = 94, unanswerable n = 14. "FR gate" counts answerable cases the si
 | gemini | v4 | 79 | 6 | 0 | 2 | 7 | 14 | 0/14 | **85/94** | 79/94 |
 | gemma-4-e2b | v3 | 59 | 20 | 5 | 3 | 7 | 13 | 1/14 | 79/94 | 59/94 |
 | gemma-4-e2b | v4 | 43 | 16 | 6 | 3 | **26** | 14 | 0/14 | **59/94** | 43/94 |
-| qwen3-1.7b (INCOMPLETE) | v3 | 11 | 11 | 6 | 63 | 3 | 2 | 12/14 | 22/94 | 11/94 |
-| qwen3-1.7b (INCOMPLETE) | v4 | 1 | 0 | 2 | 76 | 15 | 0 | 14/14 | 1/94 | 1/94 |
+| qwen3-1.7b | v3 | 52 | 21 | 16 | 2 | 3 | 5 | 9/14 | 73/94 | 52/94 |
+| qwen3-1.7b | v4 | 41 | 21 | 16 | 1 | 15 | 10 | 4/14 | 62/94 | 41/94 |
 
 ### At the current gate 0.5417 (simulated; FR gate = 21 answerable for every system and arm)
 
@@ -76,8 +76,8 @@ Answerable n = 94, unanswerable n = 14. "FR gate" counts answerable cases the si
 | gemini | v4 | 60 | 6 | 0 | 2 | 5 | 14 | 0/14 | 66/94 | 60/94 |
 | gemma-4-e2b | v3 | 46 | 17 | 2 | 3 | 5 | 13 | 1/14 | 63/94 | 46/94 |
 | gemma-4-e2b | v4 | 33 | 14 | 5 | 3 | 18 | 14 | 0/14 | 47/94 | 33/94 |
-
-The qwen3-1.7b rows are left out at the gate: they are mostly unlabelled (§6).
+| qwen3-1.7b | v3 | 41 | 15 | 13 | 2 | 2 | 12 | 2/14 | 56/94 | 41/94 |
+| qwen3-1.7b | v4 | 34 | 16 | 12 | 1 | 10 | 13 | 1/14 | 50/94 | 34/94 |
 
 ### Per eval set, gate off (lenient / LLM FR / hallucination)
 
@@ -87,6 +87,8 @@ The qwen3-1.7b rows are left out at the gate: they are mostly unlabelled (§6).
 | gemini | v4 | 28 / 4 / 0 | 57 / 3 / 0 |
 | gemma-4-e2b | v3 | 23 / 6 / 1 | 56 / 1 / 0 |
 | gemma-4-e2b | v4 | 17 / 11 / 0 | 42 / 15 / 0 |
+| qwen3-1.7b | v3 | 23 / 2 / 2 | 50 / 1 / 7 |
+| qwen3-1.7b | v4 | 17 / 7 / 1 | 45 / 8 / 3 |
 
 gemma's harm shows in both sets, most of all in v2 (LLM false refusals 1 → 15).
 
@@ -118,10 +120,12 @@ documents lack the information. This is the automatic count; on dev these were t
   - So the prompt is not uniformly harmful: it shifts each model's refusal boundary in a different direction.
 - **On dev, answer_v4 had looked neutral for gemma** (lenient 19 → 18, gc4). On held-out eval it is clearly harmful
   for gemma. That is the optimism the plan anticipated (§1).
-- **qwen3-1.7b (partial data):**
-  - Under v4 it writes refusals in words without the sentinel (37 candidates).
-  - Its `lang_match` falls to 88.9%.
-  - Its v4 tables are mostly unlabelled, so no accuracy reading is possible yet.
+- **qwen3-1.7b (information only) moves the same way as on dev.**
+  - Fewer hallucinations: 9 → 4 of 14 gate off, 2 → 1 at 0.5417.
+  - But more refusals of answerable cases: LLM false refusals 3 → 15, and lenient 73 → 62.
+  - Under the §5 definitions it would show harm (lenient −11, LLM false refusals +12).
+  - Under v4 it writes refusals in words without the sentinel (37 automatic candidates). Its `lang_match` falls to
+    88.9%, and its missing-marker rate rises to 41.1%.
 
 ## 5. Stage-2 thresholds, information only (`local-llm-preregistration.md` §4; gate off; RAM not measured here)
 
@@ -129,7 +133,8 @@ documents lack the information. This is the automatic count; on dev these were t
 |---|---|---|---|---|---|---|---|---|
 | gemma-4-e2b | v3 | 79 vs 75: +4.3 pp ✓ | 59 vs 69: −10.6 pp ✓ | 1 ✓ | 7/94 = 7.4% ✓ | 1.1% ✓ | 100% ✓ | 5.8 s ✓ |
 | gemma-4-e2b | v4 | 59 vs 85: −27.7 pp ✗ | 43 vs 79: −38.3 pp ✗ | 0 ✓ | 26/94 = 27.7% ✗ | 1.5% ✓ | 100% ✓ | 6.6 s ✓ |
-| qwen3-1.7b | v3 / v4 | INCOMPLETE (judging pending) | | | | | | 10.7 / 11.1 s ✓ |
+| qwen3-1.7b | v3 | 73 vs 75: −2.1 pp ✓ | 52 vs 69: −18.1 pp ✗ | 9 ✗ | 3/94 = 3.2% ✓ | 6.9% ✓ | 96.3% ✓ | 10.7 s ✓ |
+| qwen3-1.7b | v4 | 62 vs 85: −24.5 pp ✗ | 41 vs 79: −40.4 pp ✗ | 4 ✗ | 15/94 = 16.0% ✗ | 41.1% ✗ | 88.9% ✗ | 11.1 s ✓ |
 
 This does not reopen the stage-2 selection. It is reported because the plan asks for it.
 
@@ -143,12 +148,14 @@ This does not reopen the stage-2 selection. It is reported because the plan asks
 
   None of them changes the §5 outcome: gemma's lenient gap (−20) and LLM false-refusal gap (+19) are far beyond
   these 3 + 3 cases.
-- **qwen3-1.7b (6 runs): INCOMPLETE.**
-  - `cf-eval-v1-v3-qwen3-1.7b` was judged on its first pass: 32 ok, 2 errors.
-  - The other five runs got 0–1 verdicts each. `gemini-3.5-flash-lite` then returned the daily quota 429
-    (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`) at about 22:13.
-  - Under A5 and the plan, a daily 429 is not a fallback trigger: judging stops and resumes after the 14:00 (UTC+7)
-    reset, with the same judge model. Its rows above count unjudged cases as unlabelled.
+- **qwen3-1.7b (6 runs): complete.**
+  - On 2026-12-03, `cf-eval-v1-v3-qwen3-1.7b` was judged on its first pass. The other five runs got 0–1 verdicts
+    before `gemini-3.5-flash-lite` returned the daily quota 429 (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`) at
+    about 22:13.
+  - Under A5 and the plan, a daily 429 is not a fallback trigger. Judging was paused (owner, 2026-12-04 06:26) and
+    resumed on the owner's word on 2026-12-04, 17:51–18:31, with the same judge model.
+  - Each run then got three passes; `cf-eval-v1-v3-qwen3-1.7b` got four in total.
+  - Judge errors left: v3 Q-EVAL-025 and Q2-EVAL-061; v4 Q2-EVAL-049.
 
 ## 7. Spot-check (pending)
 
@@ -158,8 +165,17 @@ This does not reopen the stage-2 selection. It is reported because the plan asks
 - 23 items, a seeded 10% of the remaining answerable verdicts (`random.Random(42)`).
 
 It is at `.claude/worktrees/eval-cf/validation/evaluation/cf-spot-check-part1/blind.md`, with the key in `key.md`.
-**It is not committed** (corpus-2 text, ADR-0008). Part 2 (qwen3-1.7b) follows once its judging is complete. Until
-graded, all tables are "not yet spot-checked". The §5 rule will then be applied again with the owner's labels.
+**It is not committed** (corpus-2 text, ADR-0008).
+
+**Sheet part 2** covers qwen3-1.7b (information only), with the same sampling, **124 items**:
+- 28 unanswerable verdicts that are not bare refusals;
+- 86 items for 43 answerable cases whose label differs between A and B;
+- 10 items, a seeded 10% of the remaining answerable verdicts.
+
+It is at `.claude/worktrees/eval-cf/validation/evaluation/cf-spot-check-part2/blind.md`, with the key in `key.md`, and is
+not committed either.
+
+Until graded, all tables are "not yet spot-checked". The §5 rule will then be applied again with the owner's labels.
 
 ## 8. Deviations
 
@@ -168,9 +184,9 @@ graded, all tables are "not yet spot-checked". The §5 rule will then be applied
 | D1 | **18 runs instead of 12.** eval-v2 needs one run per corpus (58 corpus-2 + 14 corpus-1 cases). The extra `cf-eval-v2c1-*` runs hold the same cases the plan's `cf-eval-v2-*` would. | None on the case set or the answers (108 per system and arm). |
 | D2 | **Gemini raw replies are not captured,** so its late sentinels are n/a. | Gemini's "gain" can only come from hallucination (0 → 0), so Gemini shows no gain. The outcome does not depend on it, because gemma fails "no harm". |
 | D3 | **Judge fallback A5 for the whole table** (3.8-flash: 503 × 4, then 429). | One judge (`gemini-3.5-flash-lite`) in every table. |
-| D4 | **qwen3-1.7b not fully judged** (flash-lite daily quota). | qwen tables INCOMPLETE. qwen3-1.7b is information only, so the §5 outcome is unaffected. |
+| D4 | **qwen3-1.7b judged a day later.** The flash-lite daily quota ran out on 2026-12-03; judging resumed after the reset on 2026-12-04, with the same model. `cf-eval-v1-v3-qwen3-1.7b` got four passes instead of three. | One judge model across the table. qwen3-1.7b is information only, so the §5 outcome is unaffected. |
 
-Gemini answer requests: 216 (108 × 2). Judge requests so far: several hundred flash-lite calls (until the daily quota), plus 15 to 3.8-flash.
+Gemini answer requests: 216 (108 × 2). Judge requests: flash-lite over two days (2026-12-03 and 2026-12-04), plus 15 calls to 3.8-flash.
 
 ## 9. Provenance
 
