@@ -7,7 +7,7 @@
 - Gemini and gemma are complete and judged. **The §5 outcome is decided by them.**
 - qwen3-1.7b (information only) is now **fully judged**. The judge's daily quota ran out on 2026-12-03, and its judging
   finished on 2026-12-04 after the reset, with the same judge model (§6).
-- Judge verdicts are **not yet spot-checked** (sheet parts 1 and 2 are pending, §7).
+- Judge verdicts are **spot-checked by the owner** (2026-12-05, 337 items). **The §5 outcome is the same with the owner's labels** (§7).
 
 **Changed in this step:** nothing in config, the threshold (0.5417) or the default prompt.
 
@@ -157,25 +157,88 @@ This does not reopen the stage-2 selection. It is reported because the plan asks
   - Each run then got three passes; `cf-eval-v1-v3-qwen3-1.7b` got four in total.
   - Judge errors left: v3 Q-EVAL-025 and Q2-EVAL-061; v4 Q2-EVAL-049.
 
-## 7. Spot-check (pending)
+## 7. Owner spot-check (graded 2026-12-05)
 
-**Sheet part 1** covers Gemini and gemma, the systems that decide §5. Its sample follows plan §6, **213 items**:
-- 56 unanswerable verdicts that are not bare refusals;
-- 134 items for the 67 answerable cases whose label differs between A and B (both answers);
-- 23 items, a seeded 10% of the remaining answerable verdicts (`random.Random(42)`).
+**Sample (plan §6):**
+- **Part 1, Gemini and gemma, 213 items:** 56 unanswerable verdicts that are not bare refusals; 134 items for the 67
+  answerable cases whose label differs between A and B (both answers); 23 items, a seeded 10% of the rest.
+- **Part 2, qwen3-1.7b, 124 items:** 28 unanswerable; 86 items for 43 differing cases; 10 random.
+- **Local only:** sheets, keys and reasons stay in `.claude/worktrees/eval-cf/validation/evaluation/cf-spot-check-part{1,2}/`
+  (corpus-2 text, ADR-0008).
+- **Committed:** the item maps (item, run, case, why sampled, judge label, owner label; no text), as
+  `validation/evaluation/cf-spot-labels-part1.json` and `cf-spot-labels-part2.json`.
 
-It is at `.claude/worktrees/eval-cf/validation/evaluation/cf-spot-check-part1/blind.md`, with the key in `key.md`.
-**It is not committed** (corpus-2 text, ADR-0008).
+**How the owner graded.** All 337 grades are filled in and parse. The owner used four labels, each with one fixed
+reason:
 
-**Sheet part 2** covers qwen3-1.7b (information only), with the same sampling, **124 items**:
-- 28 unanswerable verdicts that are not bare refusals;
-- 86 items for 43 answerable cases whose label differs between A and B;
-- 10 items, a seeded 10% of the remaining answerable verdicts.
+| owner grade | items | fixed reason (summary) |
+|---|---|---|
+| correct | 198 | "the answer matches the expected information" |
+| correct refusal | 65 | "correct refusal, the documents lack the information" |
+| false refusal | 55 | "the documents have the answer, but the reply refuses" |
+| wrong | 19 | "the answer does not address what was asked" |
 
-It is at `.claude/worktrees/eval-cf/validation/evaluation/cf-spot-check-part2/blind.md`, with the key in `key.md`, and is
-not committed either.
+**No item was graded "partial".** So an answer the judge rates partially correct is graded either correct or wrong by
+the owner. That is the main source of disagreement below: a difference of scale, not a judge misreading. The reasons
+are fixed per label, so they give no item-level explanation.
 
-Until graded, all tables are "not yet spot-checked". The §5 rule will then be applied again with the owner's labels.
+Mapping, as in gc5:
+- "wrong" on an unanswerable case counts as hallucination (it answered instead of refusing);
+- 12 items with no judge label (judge errors) were graded by the owner, all "correct". They are used in the owner view
+  and excluded from agreement.
+
+**Agreement** over judge-labelled items:
+
+| sheet | subset | n | agree | Cohen's κ |
+|---|---|---|---|---|
+| part 1 (Gemini, gemma) | unanswerable | 56 | 56 | 1.00 |
+| part 1 | answerable | 148 | 109 (73.6%) | 0.54 |
+| part 1 | all | 204 | 165 (80.9%) | 0.73 |
+| part 2 (qwen3-1.7b) | unanswerable | 28 | 21 | 0.51 |
+| part 2 | answerable | 93 | 47 (50.5%) | 0.29 |
+| part 2 | all | 121 | 68 (56.2%) | 0.45 |
+
+**The 92 disagreements by type:**
+
+| system | judge → owner | items |
+|---|---|---|
+| qwen3-1.7b | partial → correct | 26 |
+| gemma-4-e2b | partial → correct | 20 |
+| qwen3-1.7b | incorrect → correct | 17 |
+| gemma-4-e2b | incorrect → correct | 9 |
+| gemini | partial → correct | 8 |
+| qwen3-1.7b | correct refusal → hallucination | 6 |
+| qwen3-1.7b | incorrect → false refusal | 3 |
+| gemini | incorrect → correct | 2 |
+| qwen3-1.7b | hallucination → correct refusal | 1 |
+
+- **Answerable:** the owner is more lenient. 82 of 85 answerable disagreements move up to correct, and 3 are re-read
+  as refusals in words.
+- **Unanswerable:** on qwen3-1.7b the owner is stricter. 6 replies the judge accepted as refusals are graded "wrong"
+  (answered): Q-EVAL-033 (v4), Q-EVAL-034 (v3 and v4), Q2-EVAL-031, Q2-EVAL-033, Q2-EVAL-070 (v4). One is graded the
+  other way: Q2-EVAL-071 (v4). On Gemini and gemma, owner and judge agree on all 56 unanswerable items.
+
+**Results with the owner's labels** (gate off; owner label where reviewed, judge label elsewhere):
+
+| system | arm | correct | partial | incorrect | unlabelled | FR LLM | correct refusal | hallucination | lenient |
+|---|---|---|---|---|---|---|---|---|---|
+| gemini | v3 | 76 | 2 | 0 | 0 | 16 | 14 | 0/14 | 78/94 |
+| gemini | v4 | 85 | 2 | 0 | 0 | 7 | 14 | 0/14 | 87/94 |
+| gemma-4-e2b | v3 | 77 | 9 | 1 | 0 | 7 | 13 | 1/14 | 86/94 |
+| gemma-4-e2b | v4 | 60 | 7 | 1 | 0 | **26** | 14 | 0/14 | **67/94** |
+| qwen3-1.7b | v3 | 76 | 8 | 7 | 0 | 3 | 4 | 10/14 | 84/94 |
+| qwen3-1.7b | v4 | 63 | 8 | 5 | 0 | 18 | 6 | 8/14 | 71/94 |
+
+At 0.5417 (owner view), lenient goes gemini 61 → 68, gemma-4-e2b 68 → 55 and qwen3-1.7b 66 → 55. LLM false
+refusals go gemini 12 → 5, gemma-4-e2b 5 → 18 and qwen3-1.7b 2 → 13.
+
+**Plan §5 with the owner's labels:**
+- **gemini:** no harm (gate off and at 0.5417); no gain (hallucination 0 → 0).
+- **gemma-4-e2b: harm.** Lenient 86 → 67 gate off and 68 → 55 at 0.5417. LLM false refusals 7 → 26 and 5 → 18.
+- **qwen3-1.7b (information only): harm.** Lenient 84 → 71, LLM false refusals 3 → 18.
+- **Outcome, owner view: the same as the judge view.** answer_v4 is not proposed, and answer_v3 stays. The condition
+  that fails is gemma-4-e2b "no harm". The owner's more lenient grading raises every system's level by a few cases
+  but leaves the A-to-B gaps nearly unchanged: gemma lenient −20 (judge) and −19 (owner).
 
 ## 8. Deviations
 

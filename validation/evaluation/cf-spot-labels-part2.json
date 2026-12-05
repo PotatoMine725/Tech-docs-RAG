@@ -1,0 +1,994 @@
+[
+ {
+  "item": "S001",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-001",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S002",
+  "run": "cf-eval-v2c1-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-064",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S003",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-019",
+  "why": "A/B differ: v3 incorrect / v4 false_refusal",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S004",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-025",
+  "why": "random 10%",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S005",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-027",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S006",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-009",
+  "why": "A/B differ: v3 incorrect / v4 false_refusal",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S007",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-013",
+  "why": "A/B differ: v3 correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S008",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-033",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S009",
+  "run": "cf-eval-v2c1-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-064",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S010",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-003",
+  "why": "A/B differ: v3 incorrect / v4 correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S011",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-007",
+  "why": "A/B differ: v3 partially_correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S012",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-030",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S013",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-009",
+  "why": "A/B differ: v3 incorrect / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S014",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-029",
+  "why": "A/B differ: v3 incorrect / v4 correct",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S015",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-032",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S016",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-055",
+  "why": "A/B differ: v3 correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S017",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-008",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S018",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-010",
+  "why": "A/B differ: v3 partially_correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S019",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-032",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S020",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-035",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S021",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-014",
+  "why": "A/B differ: v3 incorrect / v4 partially_correct",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S022",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-056",
+  "why": "A/B differ: v3 incorrect / v4 false_refusal",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S023",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-003",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S024",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-021",
+  "why": "random 10%",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S025",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-016",
+  "why": "A/B differ: v3 partially_correct / v4 incorrect",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S026",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-029",
+  "why": "A/B differ: v3 incorrect / v4 correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S027",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-013",
+  "why": "A/B differ: v3 correct / v4 false_refusal",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S028",
+  "run": "cf-eval-v2c1-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-069",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S029",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-020",
+  "why": "random 10%",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S030",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-016",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S031",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-002",
+  "why": "A/B differ: v3 incorrect / v4 correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S032",
+  "run": "cf-eval-v2c1-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-072",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S033",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-033",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S034",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-018",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S035",
+  "run": "cf-eval-v2c1-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-061",
+  "why": "A/B differ: v3 None / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S036",
+  "run": "cf-eval-v2c1-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-059",
+  "why": "random 10%",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S037",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-034",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S038",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-010",
+  "why": "A/B differ: v3 partially_correct / v4 correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S039",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-033",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S040",
+  "run": "cf-eval-v2c1-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-060",
+  "why": "random 10%",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S041",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-035",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S042",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-026",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S043",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-016",
+  "why": "A/B differ: v3 partially_correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S044",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-041",
+  "why": "A/B differ: v3 false_refusal / v4 correct",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S045",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-015",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S046",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-020",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S047",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-015",
+  "why": "random 10%",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S048",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-058",
+  "why": "A/B differ: v3 incorrect / v4 correct",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S049",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-018",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S050",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-001",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S051",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-005",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S052",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-008",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S053",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-041",
+  "why": "A/B differ: v3 false_refusal / v4 correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S054",
+  "run": "cf-eval-v2c1-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-065",
+  "why": "A/B differ: v3 correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S055",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-036",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S056",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-014",
+  "why": "A/B differ: v3 incorrect / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S057",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-005",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S058",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-022",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S059",
+  "run": "cf-eval-v2c1-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-070",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S060",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-044",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S061",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-019",
+  "why": "A/B differ: v3 incorrect / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S062",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-011",
+  "why": "random 10%",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S063",
+  "run": "cf-eval-v2c1-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-071",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S064",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-002",
+  "why": "A/B differ: v3 incorrect / v4 correct",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S065",
+  "run": "cf-eval-v2c1-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-071",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S066",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-031",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S067",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-033",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S068",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-034",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S069",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-010",
+  "why": "A/B differ: v3 partially_correct / v4 incorrect",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S070",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-036",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S071",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-014",
+  "why": "A/B differ: v3 partially_correct / v4 correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S072",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-005",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S073",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-031",
+  "why": "A/B differ: v3 false_refusal / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S074",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-009",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S075",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-012",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S076",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-030",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S077",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-030",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S078",
+  "run": "cf-eval-v2c1-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-065",
+  "why": "A/B differ: v3 correct / v4 false_refusal",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S079",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-015",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S080",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-010",
+  "why": "A/B differ: v3 partially_correct / v4 correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S081",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-025",
+  "why": "A/B differ: v3 None / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S082",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-013",
+  "why": "A/B differ: v3 partially_correct / v4 incorrect",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S083",
+  "run": "cf-eval-v2c1-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-061",
+  "why": "A/B differ: v3 None / v4 false_refusal",
+  "judge": null,
+  "owner": "correct"
+ },
+ {
+  "item": "S084",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-025",
+  "why": "A/B differ: v3 None / v4 partially_correct",
+  "judge": null,
+  "owner": "correct"
+ },
+ {
+  "item": "S085",
+  "run": "cf-eval-v2c1-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-072",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S086",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-030",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S087",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-005",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S088",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-058",
+  "why": "A/B differ: v3 incorrect / v4 correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S089",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-055",
+  "why": "A/B differ: v3 correct / v4 false_refusal",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S090",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-044",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S091",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-051",
+  "why": "random 10%",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S092",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-031",
+  "why": "A/B differ: v3 false_refusal / v4 partially_correct",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S093",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-003",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S094",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-049",
+  "why": "A/B differ: v3 incorrect / v4 None",
+  "judge": null,
+  "owner": "correct"
+ },
+ {
+  "item": "S095",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-012",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S096",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-049",
+  "why": "A/B differ: v3 incorrect / v4 None",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S097",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-027",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S098",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-009",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S099",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-036",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S100",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-031",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S101",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-014",
+  "why": "A/B differ: v3 partially_correct / v4 correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S102",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-026",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S103",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-034",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S104",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-013",
+  "why": "A/B differ: v3 partially_correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S105",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-006",
+  "why": "random 10%",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S106",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-046",
+  "why": "A/B differ: v3 correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S107",
+  "run": "cf-eval-v2c1-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-070",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S108",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-003",
+  "why": "A/B differ: v3 incorrect / v4 correct",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S109",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-012",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S110",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-007",
+  "why": "A/B differ: v3 partially_correct / v4 incorrect",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S111",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-023",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S112",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-016",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S113",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-020",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S114",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-046",
+  "why": "A/B differ: v3 correct / v4 false_refusal",
+  "judge": "correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S115",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-011",
+  "why": "random 10%",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S116",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-034",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S117",
+  "run": "cf-eval-v2-v4-qwen3-1.7b",
+  "case": "Q2-EVAL-056",
+  "why": "A/B differ: v3 incorrect / v4 false_refusal",
+  "judge": "false_refusal",
+  "owner": "false_refusal"
+ },
+ {
+  "item": "S118",
+  "run": "cf-eval-v1-v3-qwen3-1.7b",
+  "case": "Q-EVAL-035",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S119",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-022",
+  "why": "A/B differ: v3 correct / v4 incorrect",
+  "judge": "incorrect",
+  "owner": "correct"
+ },
+ {
+  "item": "S120",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-035",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ },
+ {
+  "item": "S121",
+  "run": "cf-eval-v1-v4-qwen3-1.7b",
+  "case": "Q-EVAL-023",
+  "why": "A/B differ: v3 correct / v4 partially_correct",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S122",
+  "run": "cf-eval-v2c1-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-069",
+  "why": "unanswerable, judged",
+  "judge": "correct_refusal",
+  "owner": "correct_refusal"
+ },
+ {
+  "item": "S123",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-012",
+  "why": "A/B differ: v3 partially_correct / v4 false_refusal",
+  "judge": "partially_correct",
+  "owner": "correct"
+ },
+ {
+  "item": "S124",
+  "run": "cf-eval-v2-v3-qwen3-1.7b",
+  "case": "Q2-EVAL-036",
+  "why": "unanswerable, judged",
+  "judge": "hallucination",
+  "owner": "hallucination"
+ }
+]
