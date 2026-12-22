@@ -112,15 +112,20 @@ The owner's decisions are numbered D1–D7 in the plan. This ADR has its own num
 
 - `page`, `slide` and `sheet` are used **only when the parser recorded that boundary**. A location is never estimated.
   Corpora keep heading citations. CLAUDE.md rule 5 is updated to match in the same PR as this ADR.
+- Heading citations already work; `position` is added in U2; `page`, `slide` and `sheet` in U3.
+- **Clarification, what U2 must build:** `position` is declared but never produced: every chunk is marked `heading`, and
+  `build_citation` always takes the heading path, which is empty for a heading-less chunk. U2 produces `position` for
+  heading-less chunks of uploads, whether or not the D7 fallback is adopted. The character range is already in the
+  chunk (`char_start`, `char_end`).
 - **Clarification, what U3 must build:**
-  - `DocumentChunk` has no field for a page, slide or sheet value, `build_citation` always takes the heading path, and
-    `position` is declared but never produced. The design is left to U3, under one constraint: existing corpus chunk
-    files and indexes stay valid without a rebuild.
+  - `DocumentChunk` has no field for a page, slide or sheet value. The design is left to U3.
   - MarkItDown marks slides (`<!-- Slide number: n -->`) and sheets (`## <name>`) but not PDF pages. Page-by-page PDF
     conversion is new work and applies to uploads only, so corpus 2's pinned `converted_sha256` values still hold.
+- **Constraint on U2 and U3:** existing corpus chunk files and indexes stay valid without a rebuild.
 - **Excerpts stay in the file's own language** (owner, 2026-12-22), also when the answer is in another language.
   CLAUDE.md rule 6 is updated to match. Corpus 1 excerpts stay in English.
-- Files ingested before U3 have no recorded boundaries. They keep `heading` or `position` until re-ingested.
+- Files ingested before U2 keep `heading`, with an empty path where there is no heading, until re-ingested. Files
+  ingested before U3 have no recorded page or slide boundaries and keep `heading` or `position` until re-ingested.
 
 ### D9 Index, delete and re-ingest
 - Order: keyword index first (no model), then embeddings in a cancellable background job.
