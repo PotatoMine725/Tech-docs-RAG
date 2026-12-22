@@ -1,6 +1,6 @@
 # Plan — upload any file (Phase 3 ingestion)
 
-Status: **PROPOSED** (2026-12-22). Nothing here is built yet. Parent roadmap: `local-rag-upgrade-plan.md` §7.2 and
+Status: **APPROVED** (2026-12-22; owner accepted D1–D6 as recommended, §9). Nothing here is built yet. Parent roadmap: `local-rag-upgrade-plan.md` §7.2 and
 §7.2.1; this file replaces neither, it turns them into an executable sequence for one feature: a student adds their own
 files to the app and asks questions over them.
 
@@ -37,7 +37,7 @@ keeps passing.
 |---|---|---|---|
 | A | `.md .txt .pdf (text layer) .docx .pptx .html` | Existing MarkItDown converters | U1 |
 | B | `.xlsx .csv .epub` | MarkItDown converters (`xlsx` extra; new dependency extra = owner approval) | U5 |
-| C | Scanned PDF, images (`.png .jpg`), image-only pages | Local OCR — **DECISION REQUIRED** (D3) | U6, only if approved |
+| C | Scanned PDF, images (`.png .jpg`), image-only pages | Local OCR, optional download (D3) | U6, after U4 |
 | Refused, with a clear message | `.doc .ppt .xls` (legacy binary: "save as .docx/.pptx/.xlsx"), archives (`.zip`, `.rar`), executables, audio, video, encrypted/password PDFs | — | U1 |
 
 Images *inside* text documents: MarkItDown keeps alt text/captions only. The picture content is not indexed until Tier
@@ -104,13 +104,13 @@ needs an ADR (D1) amending ADR-0002/0003 before U3. Clicking a citation opens th
 
 | # | Deliverable | Done when |
 |---|---|---|
-| U0 | ADR-0011 (upload ingestion: scopes, ids, formats, citation types, subprocess conversion) + owner answers to §9 | ADR accepted |
+| U0 | ADR-0011 (upload ingestion: scopes, ids, formats, citation types, subprocess conversion), recording §9 | ADR accepted |
 | U1 | Headless upload use case + CLI `scripts/ingestion/upload.py`: validate, library, subprocess convert, converted `.md`, hash ids, both indexes, `VectorStore.delete_source`, delete/re-ingest, Tier A, binary-`.txt` and legacy-format refusal | Offline tests; corpora hashes unchanged; a 10-file mixed EN/VI sample indexes and answers via CLI |
 | U2 | Quality checks + heading-less fallback chunking | Fallback measured on eval v2 (evidence_hit main metric) vs current arms; adopted only if no-harm on corpus 1 and better on corpus 2 |
 | U3 | Page / slide / sheet citations | Citation spec updated; tests on fixture PDF/PPTX |
 | U4 | GUI: project picker, library panel (drag-and-drop, status, progress, cancel, toggle, delete, "view converted text"), clickable citations | Manual run on dev machine; GUI tests for view-models; no logic in widgets |
 | U5 | Tier B formats | Fixtures convert; extra dependency approved |
-| U6 | OCR spike (only if D3 = yes): compare candidates on owner-provided scanned VI/EN pages for accuracy, speed, RAM | Report; adopt only within the 8 GB ceiling |
+| U6 | OCR spike (D3): compare candidates on owner-provided scanned VI/EN pages for accuracy, speed, RAM | Report; adopt only within the 8 GB ceiling |
 | U7 | Resource check while indexing (same method as stage 4): app + llama-server + indexing ≤ 8 GB, UI stays responsive | Report; on dev machine with low-end profile, real gen-10 run still owed |
 
 Suggested order: U0 → U1 → U2 → U4 → U3 → U7 → U5 → U6. U4 before U3 gets a usable app sooner (heading/position
@@ -128,9 +128,11 @@ citations already work).
 - **Adversarial**: one document containing instructions aimed at the model; the answer must not follow them.
 - **Resources**: peak RSS of the conversion child and of the app during embedding (U7).
 
-## 9. Decisions required from the owner
+## 9. Owner decisions
 
-| # | Question | Recommendation |
+All six accepted as recommended by the owner on 2026-12-22.
+
+| # | Question | Decision |
 |---|---|---|
 | D1 | Allow `page`/`slide`/`sheet` citation types for uploads (ADR amendment)? | Yes |
 | D2 | Project = separate scope (own Chroma dir + FTS5) or one shared collection with `project_id` filter? | Separate scope (reuses `corpus_scoped`, simple delete) |
