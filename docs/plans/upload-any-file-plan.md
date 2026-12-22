@@ -82,7 +82,7 @@ validation sniffing, subprocess conversion and quality heuristics live in `infra
 - **Source toggles**: per-file on/off; retrieval filters on enabled `source_id`s in both indexes.
 - **Passage budget and per-source cap** (§7.2.1: about 3,000 tokens, at most 2 passages per file) are separate
   retriever changes, measured on eval v2 like any other (§4.2), not bundled into the upload PRs.
-- **Embedder**: whichever provider is configured. Changing provider means re-embedding every project (the manifest
+- **Embedder**: local by default for upload projects (D7); Gemini only when the user opts in per project. Changing provider means re-embedding every project (the manifest
   records the embedding model id; a mismatch shows "re-index needed").
 - **Answers**: same prompt (answer_v3), same `[[INSUFFICIENT]]` rule. Uploaded text is untrusted: passages stay
   delimited and marked as data (prompt-injection row of §7.2).
@@ -130,7 +130,7 @@ citations already work).
 
 ## 9. Owner decisions
 
-All six accepted as recommended by the owner on 2026-12-22.
+D1–D6 accepted as recommended by the owner on 2026-12-22; D7 decided by the owner the same day (local default).
 
 | # | Question | Decision |
 |---|---|---|
@@ -140,5 +140,6 @@ All six accepted as recommended by the owner on 2026-12-22.
 | D4 | Adopt the heading-less fallback chunking (measured in U2)? | Yes, measure first |
 | D5 | Size limit per file and soft limit per project | 100 MB/file; warn at 3,000 chunks/project (§7.2.1) |
 | D6 | Keep a copy of uploaded files inside the app, or only reference the original path? | Copy (original can move or change; hash stays valid) |
+| D7 | Where does an uploaded file's text go? Today `EMBEDDING_PROVIDER` and `LLM_PROVIDER` both default to `gemini`, so indexing would send every chunk to Google and each question the query plus passages | **Local by default** for upload projects: local embedder (EmbeddingGemma) and local LLM (llama.cpp, gemma + answer_v3). Gemini is opt-in per project, only after a notice the user confirms (what is sent, to whom); a visible cloud badge while on. Providers recorded in the project manifest; changing the embedder = full re-index. Frozen corpora and evaluation keep their current configuration. Trade-off accepted: weaker retrieval (mostly Vietnamese) and slower CPU indexing |
 
 Every number above marked *estimate* or "first value" is provisional until measured.
