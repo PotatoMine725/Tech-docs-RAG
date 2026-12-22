@@ -306,3 +306,13 @@ def open_project_answer_service(library: JsonUploadLibrary) -> Iterator[AnswerQu
             )
         finally:
             keywords.close()
+
+
+def project_embedding_model_id(library: JsonUploadLibrary) -> str | None:
+    """The model id today's questions would be embedded with; None while LOCAL_EMBEDDING_MODEL_DIR is not set (the id
+    depends on that folder, so no file can be called outdated without it)."""
+    project = library.load()
+    ensure_local(project)
+    if get_local_embedding_settings().model_dir is None:
+        return None
+    return create_embedder(provider=project.settings.embedding_provider).model_id
