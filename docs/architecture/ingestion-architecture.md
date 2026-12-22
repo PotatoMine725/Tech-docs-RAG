@@ -66,6 +66,10 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
 - **Memory cap: 1,024 MB of committed memory, provisional.** The largest peak on 16 sample files (2026-12-22, the dev
   machine) was 122 MB, for a 161-page, 19.5 MB PDF that took 24.9 s; the other files took 0.3 to 7.7 s. On systems other
   than Windows the cap is `RLIMIT_AS`, which has **not** been verified.
+- **Retrieval gate: 0.5417, not calibrated for uploads.** In the owner's sample check (2026-12-22, 16 files, 7 questions,
+  one run) it refused 3 of the 6 answerable questions (scores 0.29, 0.48, 0.52), although the passage with the answer was
+  among the five retrieved each time. The one question with no answer in the files scored 0.25. Seven questions are too
+  few to choose another value.
 - **Text encoding.** Uploaded `.txt` and `.html` are decoded as UTF-8, which validation has checked. Without this,
   MarkItDown guesses the encoding of `.txt` files. The option is off for the corpora, so their text does not change.
 - **Privacy (D14).** Providers, retrieval mode and prompt come from the manifest. A manifest that names Gemini is refused.
