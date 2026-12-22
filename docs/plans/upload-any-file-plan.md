@@ -104,7 +104,7 @@ needs an ADR (D1) amending ADR-0002/0003 before U3. Clicking a citation opens th
 
 | # | Deliverable | Done when |
 |---|---|---|
-| U0 | ADR-0011 (upload ingestion: scopes, ids, formats, citation types, subprocess conversion), recording §9 | ADR accepted |
+| U0 (done 2026-12-22: [ADR-0011](../architecture/decisions/0011-upload-ingestion.md)) | ADR-0011 (upload ingestion: scopes, ids, formats, citation types, subprocess conversion), recording §9 | ADR accepted |
 | U1 | Headless upload use case + CLI `scripts/ingestion/upload.py`: validate, library, subprocess convert, converted `.md`, hash ids, both indexes, `VectorStore.delete_source`, delete/re-ingest, Tier A, binary-`.txt` and legacy-format refusal | Offline tests; corpora hashes unchanged; a 10-file mixed EN/VI sample indexes and answers via CLI |
 | U2 | Quality checks + heading-less fallback chunking | Fallback measured on eval v2 (evidence_hit main metric) vs current arms; adopted only if no-harm on corpus 1 and better on corpus 2 |
 | U3 | Page / slide / sheet citations | Citation spec updated; tests on fixture PDF/PPTX |
