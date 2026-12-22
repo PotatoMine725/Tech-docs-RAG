@@ -16,8 +16,8 @@ from tests.upload_fixtures import MARKDOWN, TIER_A, pdf, write
 def run(hostile, monkeypatch):  # noqa: F811
     monkeypatch.setattr(composition, "EmbeddingGemmaEmbedder", LocalModel)
 
-    def call(*argv, cancel=None):
-        out, err = io.StringIO(), io.StringIO()
+    def call(*argv, cancel=None, err=None):
+        out, err = io.StringIO(), err or io.StringIO()
         code = cli.main([str(a) for a in argv], out=out, err=err, cancel=cancel or threading.Event())
         return code, out.getvalue(), err.getvalue()
     return call
@@ -122,11 +122,16 @@ def test_a_disabled_or_deleted_file_is_not_searched(run, tmp_path, monkeypatch):
 def test_cancel_gives_130_and_leaves_the_file_queued(run, tmp_path):
     project, cancel = _create(run), threading.Event()
     files = [write(tmp_path, f"{i}.md", MARKDOWN + str(i)) for i in range(2)]
-    threading.Timer(0.2, cancel.set).start()  # during the first conversion process, which takes longer to start
-    code, out, _ = run("add", project, *files, "--json", cancel=cancel)
+
+    class CancelAtFirstConversion(io.StringIO):
+        def write(self, text):
+            if "converting" in text:
+                cancel.set()
+            return super().write(text)
+    code, out, _ = run("add", project, *files, "--json", cancel=cancel, err=CancelAtFirstConversion())
     assert code == 130
-    assert [f["result"] for f in json.loads(out)["files"]] in (["cancelled", "not_added"], ["ready", "cancelled"])
-    assert not {f["status"] for f in _json(run("list", project, "--json"))["files"]} & {"converting", "indexing"}
+    assert [f["result"] for f in json.loads(out)["files"]] == ["cancelled", "not_added"]
+    assert [f["status"] for f in _json(run("list", project, "--json"))["files"]] == ["queued"]
 
 
 @pytest.mark.parametrize("command", [["list"], ["add", "x.md"], ["ask", "q"], ["delete", "u-000000000000"]])

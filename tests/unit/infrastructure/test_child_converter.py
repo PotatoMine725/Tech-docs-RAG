@@ -113,10 +113,12 @@ def test_the_child_loads_no_database_gui_provider_or_embedder(tmp_path):
     path = write(tmp_path, "a.docx", docx())
     code = ("import sys; from knowledge_assistant.infrastructure.parsing.conversion_child import convert_file; "
             f"convert_file({str(path)!r}, '.docx'); import knowledge_assistant; print(knowledge_assistant.__file__); "
-            "print(' '.join(sys.modules))")
+            "print(' '.join(sys.modules)); import gc, magika; "
+            "print(sum(isinstance(o, magika.Magika) for o in gc.get_objects()))")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
                          env={**os.environ, "PYTHONPATH": str(ROOT / "src")}).stdout
-    origin, modules = out.splitlines()
+    origin, modules, magika_models = out.splitlines()
+    assert magika_models == "0"  # markitdown imports the magika library; its model must stay unloaded
     assert Path(origin).is_relative_to(ROOT)
     loaded = set(modules.split())
     assert "markitdown" in loaded

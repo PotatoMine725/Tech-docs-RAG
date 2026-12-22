@@ -1,8 +1,8 @@
 # ADR-0011 Upload ingestion: projects, file library, conversion and citations for the user's own files
 
 Date: 2026-12-22
-Status: Accepted (owner decisions 2026-12-22, plan §9). U1 (headless use case and CLI) is implemented; see
-`docs/architecture/ingestion-architecture.md`. U2 and later are pending.
+Status: Accepted (owner decisions 2026-12-22, plan §9). U1 (headless use case and CLI) is implemented, the owner's
+sample check is pending; see `docs/architecture/ingestion-architecture.md`. U2 and later are pending.
 Points marked *clarification* were added while writing this ADR, where the plan and the current code differ; the owner
 confirms them by accepting this ADR's PR.
 Refines: ADR-0006 (embedding model id; providers per upload project), ADR-0007 (keyword index), ADR-0008 (`.pptx`, `#` escaping, NFC).
