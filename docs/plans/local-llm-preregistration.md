@@ -110,11 +110,25 @@ Decided after seeing the stage-2 verdicts and reported as such.
 - **Stage 2:** applied. `gemini-3.8-flash` gave 2 ok verdicts in about 11 minutes (503/504), so the stage-2 tables
   use the flash-lite verdicts (report deviation log). Thresholds are unchanged.
 
+**Amendment A6 (owner, 2026-12-22, after the stage-4 dev-machine run; post-hoc).** Stage 4 is accepted on the dev
+machine alone. **`gemma-4-e2b-it-q4_k_m` with `answer_v3` (O1 parser) is the local LLM default:** the model to run
+when `LLM_PROVIDER=llamacpp`.
+- **Evidence:** stage-2 quality thresholds passed in the eval confirmation run (PR #51, `cf-eval-*-v3-gemma`). The
+  stage-4 dev-machine run (PR #53, `-t 4 -ngl 0`) also passed: `llama-server` peak WS 2,762 MiB (≤ 3.5 GB),
+  whole-app upper bound 3,749 MiB (≤ 8 GB), TTFT median 7.44 s at 2,500 prompt tokens (≤ 15 s).
+- **Why an amendment:** the owner has no real gen-10 / 8 GB machine, so §3 stage 4 run (b) is missing. The margins
+  are wide, but the target-machine numbers stay **unmeasured**. If such a machine becomes available, run the same
+  commands (`gemma-v3-resource-check.md` §3 (b)) and revisit this choice if a threshold fails.
+- **What does not change:** `LLM_PROVIDER` still defaults to `gemini`, and Gemini stays the overall default
+  (§5 last sentence). The embedder default stays Gemini because the local embedder is weaker on Vietnamese
+  (PR #27). The owner chose this over switching the whole app to local. Thresholds are unchanged. The model id is
+  pinned in configuration (`LOCAL_LLM_MODEL`, `.env.example`), never in code (CLAUDE.md rule 6).
+
 ## 5. Selection rule (fixed before the runs)
 
 Among models passing every threshold in its class: highest lenient accuracy; within 3 pp, the lower TTFT median.
 If no 2B model passes: options from plan §6.3 (4B default, or cloud answering as a first-class opt-in), owner
-decides. Gemini stays the default until the owner accepts a local model on these numbers.
+decides. Gemini stays the default until the owner accepts a local model on these numbers. Local pick: A6.
 
 ## 6. After the pick (not part of this pre-registration)
 
