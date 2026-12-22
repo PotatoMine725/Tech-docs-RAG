@@ -2,17 +2,35 @@
 
 The one module besides the scripts that names both application and infrastructure classes. Everything here is
 plumbing: settings in, a ready `AnswerQuestion` out; no business rule lives here.
+
+The corpora take their providers from the environment. An upload project (ADR-0011 D14) passes the providers of its
+manifest to the same factories; the environment is not changed and not asked.
 """
+import contextlib
+import ipaddress
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from knowledge_assistant.application.generation.answer_question import AnswerQuestion, load_messages
 from knowledge_assistant.application.generation.prompt_builder import PromptBuilder
 from knowledge_assistant.application.ingestion.build_chunks import load_chunks
 from knowledge_assistant.application.ingestion.index_corpus import chunker_config_of
+from knowledge_assistant.application.ingestion.upload import (
+    LOCAL_SETTINGS,
+    UploadFiles,
+    UploadProgress,
+    ensure_local,
+    project_name,
+    searchable_sources,
+)
 from knowledge_assistant.application.retrieval.retrieve import Retriever
 from knowledge_assistant.config import (
+    GATE_THRESHOLDS,
+    PROJECT_ROOT,
     AnswerSettings,
+    ProjectPaths,
     get_active_embedding_model_id,
     get_answer_settings,
     get_chroma_path,
@@ -23,22 +41,30 @@ from knowledge_assistant.config import (
     get_llamacpp_settings,
     get_llm_provider,
     get_local_embedding_settings,
+    get_project_paths,
     get_rerank_provider,
     get_rerank_settings,
     get_retrieval_settings,
+    new_project_id,
 )
-from knowledge_assistant.core.exceptions import ConfigurationError, KeywordIndexError, VectorStoreError
+from knowledge_assistant.core.exceptions import ConfigurationError, KeywordIndexError, UploadError, VectorStoreError
 from knowledge_assistant.core.interfaces.embedding import Embedder
 from knowledge_assistant.core.interfaces.keyword_index import KeywordIndex
 from knowledge_assistant.core.interfaces.llm import LLM
 from knowledge_assistant.core.interfaces.reranker import Reranker
 from knowledge_assistant.core.interfaces.vector_store import VectorStore
+from knowledge_assistant.infrastructure.chunking.factory import load_arm
 from knowledge_assistant.infrastructure.embeddings.embeddinggemma_embedder import EmbeddingGemmaEmbedder
 from knowledge_assistant.infrastructure.embeddings.gemini_embedder import GeminiEmbedder
 from knowledge_assistant.infrastructure.keyword_index.fts5_index import Fts5KeywordIndex
 from knowledge_assistant.infrastructure.llm.gemini import GeminiLLM
 from knowledge_assistant.infrastructure.llm.llamacpp import LlamaCppLLM
+from knowledge_assistant.infrastructure.llm.llamacpp.llamacpp_llm import direct_transport
+from knowledge_assistant.infrastructure.parsing.child_converter import ChildProcessConverter
+from knowledge_assistant.infrastructure.parsing.upload_validator import FileUploadValidator
 from knowledge_assistant.infrastructure.persistence.embedding_cache import CachingEmbedder, PlannedEmbedder
+from knowledge_assistant.infrastructure.persistence.project_lock import project_lock
+from knowledge_assistant.infrastructure.persistence.upload_library import JsonUploadLibrary
 from knowledge_assistant.infrastructure.rerank.noop_reranker import NoOpReranker
 from knowledge_assistant.infrastructure.rerank.onnx_cross_encoder import OnnxCrossEncoderReranker
 from knowledge_assistant.infrastructure.vector_store.chromadb.chroma_store import ChromaVectorStore
@@ -46,10 +72,10 @@ from knowledge_assistant.infrastructure.vector_store.chromadb.chroma_store impor
 ARMS = ("A", "B")
 
 
-def create_embedder(max_attempts: int | None = None) -> PlannedEmbedder:
-    """The configured embedding provider (EMBEDDING_PROVIDER), without the cache. Building it is cheap: the local
+def create_embedder(max_attempts: int | None = None, provider: str | None = None) -> PlannedEmbedder:
+    """The embedding provider `provider`, or the configured one (EMBEDDING_PROVIDER), without the cache. Building it is cheap: the local
     model loads on its first `embed`. `max_attempts` only applies to Gemini (the local model never retries)."""
-    if get_embedding_provider() == "embeddinggemma":
+    if (provider or get_embedding_provider()) == "embeddinggemma":
         return EmbeddingGemmaEmbedder(get_local_embedding_settings())
     settings = get_embedding_settings()
     if max_attempts is not None:
@@ -57,9 +83,9 @@ def create_embedder(max_attempts: int | None = None) -> PlannedEmbedder:
     return GeminiEmbedder(settings)
 
 
-def embedding_cache_path() -> Path:
+def embedding_cache_path(provider: str | None = None) -> Path:
     """One SQLite cache for every provider: its keys include the model id, so vectors never mix."""
-    if get_embedding_provider() == "embeddinggemma":
+    if (provider or get_embedding_provider()) == "embeddinggemma":
         return get_local_embedding_settings().cache_path
     return get_embedding_settings().cache_path
 
@@ -168,3 +194,125 @@ def build_answer_service(
         load_messages(answer.messages_path),
         threshold,
     )
+
+
+# --- upload projects (ADR-0011) -----------------------------------------------------------------------------------
+
+UPLOAD_ARM = "A"  # header-1600, the only chunker of upload projects
+
+
+def create_upload_project(name: str) -> JsonUploadLibrary:
+    """A new, empty project with the local providers (D14). The typed name goes to the manifest only."""
+    return JsonUploadLibrary.create(get_project_paths(new_project_id()), project_name(name), LOCAL_SETTINGS)
+
+
+def open_upload_library(project_id: str) -> JsonUploadLibrary:
+    library = JsonUploadLibrary(get_project_paths(project_id))
+    library.load()  # a missing or damaged project fails here, not later
+    return library
+
+
+@contextlib.contextmanager
+def _project_embedder(library: JsonUploadLibrary, needs_model: bool = True) -> Iterator[CachingEmbedder]:
+    project = library.load()
+    ensure_local(project)
+    provider = project.settings.embedding_provider
+    inner = create_embedder(provider=provider)
+    if needs_model:
+        inner.check_files()
+    with CachingEmbedder(inner, embedding_cache_path(provider)) as embedder:
+        yield embedder
+
+
+def _project_store(paths: ProjectPaths, chunker_config: str, model_id: str, create: bool) -> ChromaVectorStore | None:
+    """The project's collection for one embedding model; None when it does not exist and `create` is false."""
+    if not create and not paths.chroma.is_dir():
+        return None
+    store = ChromaVectorStore(paths.chroma, chunker_config, model_id, create=create)
+    return store if store.exists else None
+
+
+@contextlib.contextmanager
+def open_upload_service(
+    library: JsonUploadLibrary,
+    *,
+    needs_model: bool = True,
+    on_progress: Callable[[UploadProgress], None] = lambda progress: None,
+    cancelled: Callable[[], bool] = lambda: False,
+) -> Iterator[UploadFiles]:
+    """The use case that changes a project's files, with the project locked and a crashed job cleaned up first.
+    `needs_model=False` is for changes that embed nothing (delete, enable, disable)."""
+    config = library.load().settings.chunker_config
+    chunker = load_arm(PROJECT_ROOT / "config" / "chunking.json", UPLOAD_ARM)
+    if chunker.config.chunker_config != config:
+        raise ConfigurationError(f"the project was built with the chunker {config}, the app now uses "
+                                 f"{chunker.config.chunker_config}; create a new project")
+    with _project_embedder(library, needs_model) as embedder, project_lock(library.paths.lock):
+        keywords = Fts5KeywordIndex(library.paths.keyword, config)
+        try:
+            service = UploadFiles(
+                library, FileUploadValidator(), ChildProcessConverter(), chunker, keywords,
+                lambda model_id, create: _project_store(library.paths, config, model_id, create), embedder,
+                on_progress=on_progress, cancelled=cancelled,
+            )
+            service.recover()
+            yield service
+        finally:
+            keywords.close()
+
+
+def _project_llm(provider: str) -> LLM:
+    """The project's answer model. Only a server on this machine, reached without a proxy: anything else would send the
+    question and the passages off the device (D14). `ensure_local` has already refused every other provider."""
+    if provider != "llamacpp":
+        raise ConfigurationError(f"{provider!r} is not a local answer model")
+    settings = get_llamacpp_settings()
+    host = urlsplit(settings.base_url).hostname or ""
+    try:
+        local = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        local = host == "localhost"
+    if not local:
+        raise ConfigurationError(f"LLAMACPP_URL={settings.base_url} is not on this machine; upload projects are local "
+                                 "only, use http://127.0.0.1:<port>")
+    return LlamaCppLLM(settings, transport=direct_transport)
+
+
+@contextlib.contextmanager
+def open_project_answer_service(library: JsonUploadLibrary) -> Iterator[AnswerQuestion]:
+    """`AnswerQuestion` over the ready, enabled files of one project. Mode, prompt and gate come from the project, not
+    from the environment. The gate value was tuned on corpus 1 and is not calibrated for uploads."""
+    with _project_embedder(library) as embedder:
+        project = library.load()
+        settings = project.settings
+        sources = searchable_sources(project, embedder.model_id)
+        if not sources:
+            raise UploadError("the project has no file to search: every file is missing, disabled, not ready, or needs a "
+                              "re-index (reingest) because the embedding model changed")
+        llm = _project_llm(settings.llm_provider)
+        store = _project_store(library.paths, settings.chunker_config, embedder.model_id, create=False)
+        if store is None:
+            raise VectorStoreError("the project's vector index is missing; reingest its files")
+        keywords = Fts5KeywordIndex(library.paths.keyword, settings.chunker_config, create=False)
+        try:
+            retrieval, answer = get_retrieval_settings(), get_answer_settings()
+            yield AnswerQuestion(
+                Retriever(embedder, store, retrieval.top_k, retrieval.overfetch, keyword_index=keywords,
+                          mode=settings.retrieval_mode, rrf_k=retrieval.rrf_k, source_ids=sources),
+                llm,
+                PromptBuilder.from_dir(answer.prompts_dir, settings.prompt_version),
+                load_messages(answer.messages_path),
+                GATE_THRESHOLDS[settings.embedding_provider],
+            )
+        finally:
+            keywords.close()
+
+
+def project_embedding_model_id(library: JsonUploadLibrary) -> str | None:
+    """The model id today's questions would be embedded with; None while LOCAL_EMBEDDING_MODEL_DIR is not set (the id
+    depends on that folder, so no file can be called outdated without it)."""
+    project = library.load()
+    ensure_local(project)
+    if get_local_embedding_settings().model_dir is None:
+        return None
+    return create_embedder(provider=project.settings.embedding_provider).model_id

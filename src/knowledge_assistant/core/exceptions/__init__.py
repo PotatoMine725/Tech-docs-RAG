@@ -14,6 +14,10 @@ class DocumentParseError(KnowledgeAssistantError):
     """A document could not be read or normalized; it is never dropped silently."""
 
 
+class NoTextExtractedError(DocumentParseError):
+    """The conversion worked but found no text, e.g. a scanned PDF."""
+
+
 class EmbeddingError(KnowledgeAssistantError):
     """Embedding failed after all retries, or the provider returned an invalid result."""
 
@@ -106,3 +110,27 @@ class RunConfigMismatch(EvaluationError):
 
 class ModelPurityError(EvaluationError):
     """An answer came from the fallback model or from a model other than the run's answer model."""
+
+
+class UploadError(KnowledgeAssistantError):
+    """An upload project or one of its files cannot be used as asked (ADR-0011)."""
+
+
+class UploadRejectedError(UploadError):
+    """A file is refused before anything is stored. `code` is stable for callers, the message is for the user."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+class UploadCancelledError(UploadError):
+    """The user stopped the job."""
+
+
+class ConversionError(UploadError):
+    """A file could not be converted to text (damaged, timeout, memory cap, no text). Nothing of it is indexed."""
+
+
+class NeedsOcrError(ConversionError):
+    """A PDF without any text: a scan, readable only with OCR (ADR-0011 D6, D11)."""

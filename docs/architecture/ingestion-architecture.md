@@ -36,3 +36,43 @@ Current corpus is Markdown, so MarkItDown is needed only once other formats are 
 ```
 normalized.jsonl -> from_record -> ParsedDocument -> HeaderAwareChunker | FixedSizeChunker -> Span[] -> build_chunks -> DocumentChunk[] -> arm-*.jsonl
 ```
+
+## Uploaded files (U1, ADR-0011)
+
+```
+user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -> converted/<sha256>.md
+          -> read back -> chunker arm A -> FTS5 index -> embeddings in batches of 16 -> Chroma -> manifest: ready
+```
+
+| Part | Module |
+|---|---|
+| Use case: add, delete, re-ingest, enable, cancel, crash recovery | `application/ingestion/upload.py` |
+| Contracts | `core/interfaces/upload_{validator,library,converter}.py`, `core/models/upload.py` |
+| Validation (extension + content) | `infrastructure/parsing/upload_validator.py` |
+| Conversion process and its limits | `infrastructure/parsing/{child_converter,conversion_child,child_limits}.py` |
+| Library, manifest, project lock | `infrastructure/persistence/{upload_library,project_lock}.py` |
+| Paths | `config.get_project_paths` |
+| Wiring from the manifest's providers | the upload section of `composition.py` |
+| CLI | `scripts/ingestion/upload.py` |
+
+- **Commit point.** `ready` is written last and taken away first (before a delete or a re-ingest removes any chunk). A
+  crash leaves `converting` or `indexing`; the next command that changes the project removes the partial chunks and sets
+  `queued`. Reading commands (`list`, `ask`) never clean up, because they do not hold the lock.
+- **Project lock.** An operating-system lock on `.lock`, released when its process ends. Without it a second command
+  would take a running job for a crashed one and delete its chunks.
+- **Conversion child.** The parent starts the interpreter itself (not the `.venv` launcher, which would start a second
+  process), puts it into a Windows Job Object, and only then sends `go`. The child asks the kernel for its own cap and
+  refuses to convert without one. Closing the job ends the child, also when the parent is killed. It gets no API keys.
+- **Memory cap: 1,024 MB of committed memory, provisional.** The largest peak on 16 sample files (2026-12-22, the dev
+  machine) was 122 MB, for a 161-page, 19.5 MB PDF that took 24.9 s; the other files took 0.3 to 7.7 s. On systems other
+  than Windows the cap is `RLIMIT_AS`, which has **not** been verified.
+- **Retrieval gate: 0.5417, not calibrated for uploads.** In the owner's sample check (2026-12-22, 16 files, 7 questions,
+  one run) it refused 3 of the 6 answerable questions (scores 0.29, 0.48, 0.52), although the passage with the answer was
+  among the five retrieved each time. The one question with no answer in the files scored 0.25. Seven questions are too
+  few to choose another value.
+- **Text encoding.** Uploaded `.txt` and `.html` are decoded as UTF-8, which validation has checked. Without this,
+  MarkItDown guesses the encoding of `.txt` files. The option is off for the corpora, so their text does not change.
+- **Privacy (D14).** Providers, retrieval mode and prompt come from the manifest. A manifest that names Gemini is refused.
+  `LLAMACPP_URL` must be on this machine, and the request ignores a configured HTTP proxy.
+- **Not built yet:** quality checks and `position` citations (U2: a file without headings is cited with an empty
+  location), the "passages are data" prompt (U2a), starting `llama-server` (U2b), page/slide/sheet (U3), the GUI (U4).

@@ -165,13 +165,19 @@ class InMemoryVectorStore:
         self._items = [item for item in self._items if item[0].chunk_id not in ids]
         self._items.extend(zip(chunks, embeddings))
 
-    def search(self, embedding, top_k):
+    def delete_source(self, source_id) -> int:
+        before = len(self._items)
+        self._items = [item for item in self._items if item[0].source_id != source_id]
+        return before - len(self._items)
+
+    def search(self, embedding, top_k, source_ids=None):
         from knowledge_assistant.core.models import RetrievedChunk
 
         self.searches.append(top_k)
         scored = [
             (self.scores.get(chunk.chunk_id, sum(a * b for a, b in zip(embedding, vector))), chunk)
             for chunk, vector in self._items
+            if source_ids is None or chunk.source_id in source_ids
         ]
         scored.sort(key=lambda item: -item[0])  # stable: insertion order on ties
         return [RetrievedChunk(chunk=chunk, rank=rank, score=score)
@@ -182,6 +188,40 @@ class InMemoryVectorStore:
 
     def get_ids(self) -> set[str]:
         return {chunk.chunk_id for chunk, _ in self._items}
+
+
+class InMemoryKeywordIndex:
+    """KeywordIndex double: score = how many question words occur in the chunk text, insertion order on ties."""
+
+    def __init__(self) -> None:
+        self._chunks: dict = {}
+
+    def upsert(self, chunks) -> None:
+        for chunk in chunks:
+            self._chunks.pop(chunk.chunk_id, None)
+            self._chunks[chunk.chunk_id] = chunk
+
+    def delete_source(self, source_id) -> int:
+        gone = [chunk_id for chunk_id, chunk in self._chunks.items() if chunk.source_id == source_id]
+        for chunk_id in gone:
+            del self._chunks[chunk_id]
+        return len(gone)
+
+    def search(self, query, top_k, source_ids=None):
+        from knowledge_assistant.core.models import RetrievedChunk
+
+        words = set(query.casefold().split())
+        scored = [(len(words & set(chunk.embed_text.casefold().split())), chunk) for chunk in self._chunks.values()
+                  if source_ids is None or chunk.source_id in source_ids]
+        scored = sorted((item for item in scored if item[0]), key=lambda item: -item[0])
+        return [RetrievedChunk(chunk=chunk, rank=rank, score=float(score))
+                for rank, (score, chunk) in enumerate(scored[:top_k], start=1)]
+
+    def count(self) -> int:
+        return len(self._chunks)
+
+    def get_ids(self) -> set[str]:
+        return set(self._chunks)
 
 
 class FakeLLM:

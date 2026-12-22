@@ -11,7 +11,17 @@ Status: decisions accepted (ADR-0002, ADR-0003). Parsing (Markdown) and normaliz
 - Conversion quality per format MUST be spot-checked before that format is used in evaluation.
 
 ## Uploaded files
-- The user's own files (projects, formats, conversion, ids, delete): see ADR-0011 (not built yet).
+- The user's own files (projects, formats, conversion, ids, delete): ADR-0011. U1 is built (use case and
+  `scripts/ingestion/upload.py`):
+  - Accepted: `.md .markdown .txt .html .htm .pdf .docx .pptx`, by extension **and** content, up to 100 MB (an Office file
+    up to 512 MB unpacked, provisional). Text must be UTF-8. Refused with their own message, and nothing stored: legacy
+    Office, archives, encrypted or password-protected files, empty files, content that does not match the extension.
+  - A PDF without any text gets `needs_ocr`; another format without text, or with headings only, gets `failed`.
+  - The stored Markdown is LF, NFC, without BOM, and is exactly the text that is chunked (arm A only). NUL characters and
+    lone surrogates, which UTF-8 storage cannot hold, become U+FFFD.
+  - Citations show the original file name. Search covers only files that are `ready`, enabled, and indexed with the
+    current embedding model.
+  - Not built: quality warnings and `position` citations (U2), page/slide/sheet (U3), `.xlsx .csv .epub` (U5), OCR (U6).
 
 ## Normalization (ADR-0003 D1, both chunkers)
 - In-memory step between parsing and chunking; sources are never edited.

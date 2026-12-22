@@ -1,5 +1,7 @@
 import json
 import os
+import re
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -50,6 +52,72 @@ def get_normalized_path(corpus: str | None = None) -> Path:
     """The ingested document text (normalized.jsonl) that chunking reads. Scoped per corpus like the chunks."""
     documents = corpus_scoped(resolve_project_path("data/processed/documents"), corpus)
     return documents / "normalized.jsonl"
+
+
+PROJECT_ID = re.compile(r"p-[0-9a-f]{12}")  # the only shape `new_project_id` makes; the typed name is never a path
+
+
+def new_project_id() -> str:
+    return f"p-{secrets.token_hex(6)}"
+
+
+def get_projects_dir() -> Path:
+    """Upload projects (ADR-0011 D1): one folder per project, git-ignored. Not corpus-scoped."""
+    return resolve_project_path(os.getenv("PROJECTS_DIR", "data/projects"))
+
+
+@dataclass(frozen=True)
+class ProjectPaths:
+    """Where one upload project keeps everything it owns; deleting `root` deletes the project."""
+
+    project_id: str
+    root: Path
+
+    @property
+    def manifest(self) -> Path:
+        return self.root / "manifest.json"
+
+    @property
+    def lock(self) -> Path:
+        return self.root / ".lock"
+
+    @property
+    def library(self) -> Path:
+        return self.root / "library"
+
+    @property
+    def converted(self) -> Path:
+        return self.root / "converted"
+
+    @property
+    def chroma(self) -> Path:
+        return self.root / "chroma"
+
+    @property
+    def keyword(self) -> Path:
+        return self.root / "keyword"
+
+
+def _corpus_paths() -> list[Path]:
+    paths = [PROJECT_ROOT / "corpus", PROJECT_ROOT / "corpus2"]
+    for corpus in CORPORA:
+        paths += [get_chroma_path(corpus), get_keyword_index_dir(corpus), get_chunks_dir(corpus),
+                  get_normalized_path(corpus).parent]
+    return paths
+
+
+def get_project_paths(project_id: str) -> ProjectPaths:
+    """The folder of one upload project. Only an id made by `new_project_id` is accepted, so a typed name or a path can
+    never reach the file system, and a PROJECTS_DIR that overlaps a corpus or its indexes is refused."""
+    if not PROJECT_ID.fullmatch(project_id):
+        raise ConfigurationError(f"{project_id!r} is not a project id (expected p- and 12 hexadecimal characters)")
+    root = get_projects_dir() / project_id
+    resolved = root.resolve()
+    for corpus_path in _corpus_paths():
+        other = corpus_path.resolve()
+        if resolved.is_relative_to(other) or other.is_relative_to(resolved):
+            raise ConfigurationError(f"PROJECTS_DIR={get_projects_dir()} overlaps corpus data at {corpus_path}")
+    return ProjectPaths(project_id, root)
 
 
 def get_logs_dir() -> Path:

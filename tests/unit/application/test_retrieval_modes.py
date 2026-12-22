@@ -18,7 +18,7 @@ class FakeKeywordIndex:
         self.chunks = list(chunks)
         self.queries = []
 
-    def search(self, query, top_k):
+    def search(self, query, top_k, source_ids=None):
         self.queries.append((query, top_k))
         return [RetrievedChunk(chunk=c, rank=i, score=10.0 - i) for i, c in enumerate(self.chunks[:top_k], start=1)]
 

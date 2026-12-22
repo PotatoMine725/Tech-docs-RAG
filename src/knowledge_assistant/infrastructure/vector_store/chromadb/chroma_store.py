@@ -14,6 +14,7 @@ changes a collection silently on open.
 
 import json
 import re
+from collections.abc import Collection
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -184,14 +185,26 @@ class ChromaVectorStore:
                 metadatas=[chunk_to_metadata(chunk) for chunk in part],
             )
 
-    def search(self, embedding: list[float], top_k: int) -> list[RetrievedChunk]:
+    def delete_source(self, source_id: str) -> int:
+        if self._collection is None:
+            raise VectorStoreError(f"collection {self.name} was opened read-only and does not exist")
+        ids = self._collection.get(where={"source_id": source_id}, include=[])["ids"]
+        for start in range(0, len(ids), UPSERT_BATCH):
+            self._collection.delete(ids=ids[start : start + UPSERT_BATCH])
+        return len(ids)
+
+    def search(
+        self, embedding: list[float], top_k: int, source_ids: Collection[str] | None = None
+    ) -> list[RetrievedChunk]:
         size = self.count()
-        if size == 0 or top_k <= 0:
+        if size == 0 or top_k <= 0 or (source_ids is not None and not source_ids):
             return []
+        where = {} if source_ids is None else {"where": {"source_id": {"$in": sorted(source_ids)}}}
         result = self._collection.query(
             query_embeddings=[embedding],
             n_results=min(top_k, size),
             include=["documents", "metadatas", "distances"],
+            **where,
         )
         hits = zip(result["documents"][0], result["metadatas"][0], result["distances"][0])
         ordered = sorted(hits, key=lambda hit: hit[2])

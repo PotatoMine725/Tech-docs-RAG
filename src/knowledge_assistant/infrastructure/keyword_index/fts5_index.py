@@ -20,6 +20,7 @@ import json
 import re
 import sqlite3
 import threading
+from collections.abc import Collection
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -142,15 +143,17 @@ class Fts5KeywordIndex:
         with self._lock, connection:
             return connection.execute("DELETE FROM chunks WHERE source_id = ?", (source_id,)).rowcount
 
-    def search(self, query: str, top_k: int) -> list[RetrievedChunk]:
+    def search(self, query: str, top_k: int, source_ids: Collection[str] | None = None) -> list[RetrievedChunk]:
         expression = match_expression(query)
-        if self._connection is None or expression is None or top_k <= 0:
+        if self._connection is None or expression is None or top_k <= 0 or (source_ids is not None and not source_ids):
             return []
+        sources = () if source_ids is None else tuple(sorted(source_ids))
+        only = f"AND source_id IN ({','.join('?' * len(sources))}) " if sources else ""
         with self._lock:
             rows = self._connection.execute(
-                "SELECT chunk_json, bm25(chunks) AS rank_value FROM chunks WHERE chunks MATCH ? "
+                f"SELECT chunk_json, bm25(chunks) AS rank_value FROM chunks WHERE chunks MATCH ? {only}"
                 "ORDER BY rank_value, chunk_id LIMIT ?",
-                (expression, top_k),
+                (expression, *sources, top_k),
             ).fetchall()
         return [
             RetrievedChunk(chunk=_chunk_from_json(chunk_json), rank=rank, score=-float(value))

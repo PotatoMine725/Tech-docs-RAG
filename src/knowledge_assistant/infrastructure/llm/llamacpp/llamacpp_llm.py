@@ -33,8 +33,19 @@ Transport = Callable[[str, bytes, float], tuple[int, bytes]]
 def urllib_transport(url: str, body: bytes, timeout_s: float) -> tuple[int, bytes]:
     """POST `body` as JSON; (HTTP status, response body). Connection failures and timeouts raise OSError."""
     request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    return _send(urllib.request.urlopen, request, timeout_s)
+
+
+def direct_transport(url: str, body: bytes, timeout_s: float) -> tuple[int, bytes]:
+    """Like `urllib_transport`, but never through a configured HTTP proxy: for upload projects, whose text must not
+    leave this machine (ADR-0011 D14)."""
+    request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    return _send(urllib.request.build_opener(urllib.request.ProxyHandler({})).open, request, timeout_s)
+
+
+def _send(open_url: Callable[..., Any], request: urllib.request.Request, timeout_s: float) -> tuple[int, bytes]:
     try:
-        with urllib.request.urlopen(request, timeout=timeout_s) as response:
+        with open_url(request, timeout=timeout_s) as response:
             return response.status, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
@@ -95,7 +106,8 @@ class LlamaCppLLM:
             status, raw = self._transport(url, json.dumps(self.payload(request)).encode("utf-8"),
                                           self._settings.timeout_s)
         except OSError as error:  # refused, reset, DNS, timeout (TimeoutError and URLError are OSError)
-            raise LLMUnavailableError(f"llama-server at {self._settings.base_url} is not reachable: {error}",
+            raise LLMUnavailableError(f"llama-server at {self._settings.base_url} is not reachable (start it, or set "
+                                      f"LLAMACPP_URL): {error}",
                                       **details) from error
         latency_ms = (self._clock() - start) * 1000.0
         body_text = raw.decode("utf-8", "replace")

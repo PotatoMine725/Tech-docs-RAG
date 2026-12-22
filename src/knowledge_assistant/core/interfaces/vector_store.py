@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from typing import Protocol
 
 from knowledge_assistant.core.models import DocumentChunk, RetrievedChunk
@@ -10,8 +11,16 @@ class VectorStore(Protocol):
         """Insert or replace chunks by `chunk_id`; `embeddings[i]` belongs to `chunks[i]`."""
         ...
 
-    def search(self, embedding: list[float], top_k: int) -> list[RetrievedChunk]:
-        """The `top_k` most similar chunks, rank 1 first."""
+    def delete_source(self, source_id: str) -> int:
+        """Remove every chunk of one source document; returns how many were removed."""
+        ...
+
+    def search(
+        self, embedding: list[float], top_k: int, source_ids: Collection[str] | None = None
+    ) -> list[RetrievedChunk]:
+        """The `top_k` most similar chunks, rank 1 first. `source_ids` (ADR-0011 D1)
+        keeps only chunks of those sources, applied inside the search so other sources never use up result slots;
+        None = no filter, an empty collection matches nothing."""
         ...
 
     def count(self) -> int: ...

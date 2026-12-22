@@ -1,7 +1,9 @@
 # ADR-0011 Upload ingestion: projects, file library, conversion and citations for the user's own files
 
 Date: 2026-12-22
-Status: Accepted (owner decisions 2026-12-22, plan §9). **Implementation pending (U1+): nothing here is built yet.**
+Status: Accepted (owner decisions 2026-12-22, plan §9). U1 (headless use case and CLI) is implemented. The owner's
+sample check ran on 2026-12-22: all files as expected, 3 of 7 questions passed; whether U1 is done is the owner's call.
+See `docs/architecture/ingestion-architecture.md`. U2 and later are pending.
 Points marked *clarification* were added while writing this ADR, where the plan and the current code differ; the owner
 confirms them by accepting this ADR's PR.
 Refines: ADR-0006 (embedding model id; providers per upload project), ADR-0007 (keyword index), ADR-0008 (`.pptx`, `#` escaping, NFC).
@@ -220,7 +222,7 @@ through `wiring.py`. The manifest is a JSON file: CLAUDE.md rule 2 limits SQLite
 |---|---|---|
 | Metrics and margin for adopting the "passages are data" prompt (D12) | TBD, fixed before the runs | U2a |
 | Model download details: source, checksum, resume, manual path (D14) | TBD | U2b |
-| Memory cap of the conversion child | TBD | U1 |
+| Memory cap of the conversion child | 1,024 MB, provisional (largest measured peak 122 MB, 16 files) | U1 |
 | Quality-check thresholds | TBD | U2 |
 | Chunk fields for page/slide/sheet; citation of a chunk that spans several pages | TBD | U3 |
 | Status after the user cancels; whether a changed file replaces its older version (new bytes give a new id) | TBD | U4 |

@@ -135,3 +135,27 @@ def test_an_index_opened_on_one_thread_serves_searches_from_other_threads(tmp_pa
         results = list(pool.map(lambda _: [hit.chunk.source_id for hit in index.search("kestrel", 5)], range(16)))
     assert all(sorted(result) == ["01", "02"] for result in results)
     assert index.count() == 2
+
+
+def _noisy_index(tmp_path):
+    """60 'off' chunks that match the word better than the one 'on' chunk (ADR-0011 D1)."""
+    off = [make_chunk("off", i, "kestrel kestrel kestrel") for i in range(60)]
+    return _index(tmp_path, [*off, make_chunk("on", 0, "kestrel is one word in this much longer sentence about it")])
+
+
+def test_source_filter_is_applied_inside_the_search(tmp_path):
+    index = _noisy_index(tmp_path)
+    assert all(hit.chunk.source_id == "off" for hit in index.search("kestrel", 15))
+    hits = index.search("kestrel", 15, source_ids={"on"})
+    assert [(hit.chunk.source_id, hit.rank) for hit in hits] == [("on", 1)]
+
+
+def test_no_filter_and_an_empty_filter_are_different(tmp_path):
+    index = _noisy_index(tmp_path)
+    assert index.search("kestrel", 15, source_ids=None) == index.search("kestrel", 15)
+    assert index.search("kestrel", 15, source_ids=frozenset()) == []
+
+
+def test_a_source_id_is_data_never_sql(tmp_path):
+    index = _noisy_index(tmp_path)
+    assert index.search("kestrel", 5, source_ids={"x') OR 1=1 --"}) == []
