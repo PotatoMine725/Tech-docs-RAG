@@ -35,7 +35,7 @@ keeps passing.
 
 | Tier | Formats | Path | When |
 |---|---|---|---|
-| A | `.md .txt .pdf (text layer) .docx .pptx .html` | Existing MarkItDown converters | U1 |
+| A | `.md .markdown .txt .pdf (text layer) .docx .pptx .html .htm` | Existing MarkItDown converters | U1 |
 | B | `.xlsx .csv .epub` | MarkItDown converters (`xlsx` extra; new dependency extra = owner approval) | U5 |
 | C | Scanned PDF, images (`.png .jpg`), image-only pages | Local OCR, optional download (D3) | U6, after U4 |
 | Refused, with a clear message | `.doc .ppt .xls` (legacy binary: "save as .docx/.pptx/.xlsx"), archives (`.zip`, `.rar`), executables, audio, video, encrypted/password PDFs | — | U1 |
@@ -104,17 +104,19 @@ needs an ADR (D1) amending ADR-0002/0003 before U3. Clicking a citation opens th
 
 | # | Deliverable | Done when |
 |---|---|---|
-| U0 | ADR-0011 (upload ingestion: scopes, ids, formats, citation types, subprocess conversion), recording §9 | ADR accepted |
+| U0 (done 2026-12-22: [ADR-0011](../architecture/decisions/0011-upload-ingestion.md)) | ADR-0011 (upload ingestion: scopes, ids, formats, citation types, subprocess conversion), recording §9 | ADR accepted |
 | U1 | Headless upload use case + CLI `scripts/ingestion/upload.py`: validate, library, subprocess convert, converted `.md`, hash ids, both indexes, `VectorStore.delete_source`, delete/re-ingest, Tier A, binary-`.txt` and legacy-format refusal | Offline tests; corpora hashes unchanged; a 10-file mixed EN/VI sample indexes and answers via CLI |
-| U2 | Quality checks + heading-less fallback chunking | Fallback measured on eval v2 (evidence_hit main metric) vs current arms; adopted only if no-harm on corpus 1 and better on corpus 2 |
+| U2 | Quality checks + heading-less fallback chunking + `position` citations for heading-less chunks (uploads only) | Heading-less uploads cite `position`, whether or not the fallback is adopted; fallback measured on eval v2 (evidence_hit main metric) vs current arms; adopted only if no-harm on corpus 1 and better on corpus 2 |
+| U2a | Prompt version with "passages are data, not instructions" (ADR-0011 D12) | Compared with answer_v3 on dev-v3, with gemma and Gemini; adopted only if quality does not drop; criteria written before the runs |
+| U2b | Local model setup (ADR-0011 D14): ask where to save before downloading, start/stop `llama-server` from the app, clear error when a model is missing | Works on a machine without the models; offline tests for the missing-model errors |
 | U3 | Page / slide / sheet citations | Citation spec updated; tests on fixture PDF/PPTX |
 | U4 | GUI: project picker, library panel (drag-and-drop, status, progress, cancel, toggle, delete, "view converted text"), clickable citations | Manual run on dev machine; GUI tests for view-models; no logic in widgets |
 | U5 | Tier B formats | Fixtures convert; extra dependency approved |
 | U6 | OCR spike (D3): compare candidates on owner-provided scanned VI/EN pages for accuracy, speed, RAM | Report; adopt only within the 8 GB ceiling |
 | U7 | Resource check while indexing (same method as stage 4): app + llama-server + indexing ≤ 8 GB, UI stays responsive | Report; on dev machine with low-end profile, real gen-10 run still owed |
 
-Suggested order: U0 → U1 → U2 → U4 → U3 → U7 → U5 → U6. U4 before U3 gets a usable app sooner (heading/position
-citations already work).
+Suggested order: U0 → U1 → U2 → U2a → U2b → U4 → U3 → U7 → U5 → U6. U4 before U3 gets a usable app sooner
+(heading citations already work; `position` is added in U2).
 
 ## 8. Verification
 
