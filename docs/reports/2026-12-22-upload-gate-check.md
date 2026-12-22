@@ -113,4 +113,5 @@ Their scores had been seen in the U1 sample run, before the plan was written.
 ## 8. Follow-ups
 
 Proposed in [`docs/plans/upload-any-file-plan.md`](../plans/upload-any-file-plan.md) §7.1: show the retrieved passages when the
-gate refuses (U4), the wrong citation marker (U2), and new prompt cases for the U5 and U6 patterns (U2a).
+gate refuses (U4), the wrong citation marker and a context budget (U2), new prompt cases for the U5 and U6 patterns and an
+answer check by the model (U2a).
