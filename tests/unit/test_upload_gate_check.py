@@ -56,7 +56,7 @@ def test_both_settings_run_once_per_question_and_only_the_gate_differs(tmp_path)
     assert asked.threshold == GATE  # the opened service is left as it was
     assert problems(records, QUESTIONS) == []
     first = records[0]
-    assert first["raw_reply"] == "Fact [1]." and first["cited"][0]["document"] == "Document 01"
+    assert first["retry_count"] == 0 and first["raw_reply"] == "Fact [1]." and first["cited"][0]["document"] == "Document 01"
     assert first["retrieved"][0]["text"] == "Evidence." and first["gate_score"] == 0.7
     assert json.loads((tmp_path / "out.json").read_text(encoding="utf-8")) == records
 
@@ -80,8 +80,12 @@ def test_a_technical_failure_is_kept_and_only_that_question_is_repeated(tmp_path
 
 def test_an_unusable_reply_is_a_result_and_is_not_repeated(tmp_path):
     out = tmp_path / "out.json"
-    records = run(service(FailsOnce(GenerationError("empty", raw_text=""), "Fact [1].")), QUESTIONS, out)
-    assert records[0]["unusable_reply"] == "empty" and records[0]["technical_failure"] is None
+    records = run(service(FailsOnce(GenerationError("broken", raw_text="half a rep"), "Fact [1].")), QUESTIONS, out)
+    first = records[0]
+    assert first["unusable_reply"] == "GenerationError: broken" and first["technical_failure"] is None
+    assert first["raw_reply"] == "half a rep" and first["gate_score"] == 0.7
+    assert first["retrieved"][0]["text"] == "Evidence." and first["insufficient_reason"] is None
+    assert problems(records, QUESTIONS) == []  # a valid run; the reply is reported as its own category
     llm = FakeLLM("Fact [1].")
     run(service(llm), QUESTIONS, out)
     assert llm.requests == []

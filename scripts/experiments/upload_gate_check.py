@@ -48,6 +48,11 @@ def output_path(path: Path) -> Path:
     return path
 
 
+def _passages(chunks) -> list[dict]:
+    return [{"rank": h.rank, "score": h.score, "chunk_id": h.chunk.chunk_id, "document": h.chunk.document_name,
+             "text": h.chunk.display_text} for h in chunks]
+
+
 def ask(service, question: dict, setting: str) -> dict:
     record = {"id": question["id"], "setting": setting, "technical_failure": None, "unusable_reply": None}
     start = time.perf_counter()
@@ -56,7 +61,9 @@ def ask(service, question: dict, setting: str) -> dict:
     except LLMUnavailableError as error:
         record["technical_failure"] = f"{type(error).__name__}: {error}"
     except (GenerationError, LLMError) as error:
-        record["unusable_reply"] = str(error)
+        retrieval = service._retriever.retrieve(question["question"])  # no model call; the failed ask returned nothing
+        record.update(unusable_reply=f"{type(error).__name__}: {error}", raw_reply=getattr(error, "raw_text", None),
+                      gate_score=retrieval.gate_score, insufficient_reason=None, retrieved=_passages(retrieval.chunks))
     else:
         record.update(
             language=result.language, prompt_version=result.prompt_version, gate_score=result.gate_score,
@@ -67,8 +74,8 @@ def ask(service, question: dict, setting: str) -> dict:
             model=result.llm.model_used if result.llm else None,
             prompt_tokens=result.llm.prompt_tokens if result.llm else None,
             output_tokens=result.llm.output_tokens if result.llm else None,
-            retrieved=[{"rank": h.rank, "score": h.score, "chunk_id": h.chunk.chunk_id,
-                        "document": h.chunk.document_name, "text": h.chunk.display_text} for h in result.retrieved])
+            retry_count=result.llm.retry_count if result.llm else None,
+            retrieved=_passages(result.retrieved))
     record["seconds"] = round(time.perf_counter() - start, 2)
     return record
 
@@ -104,7 +111,7 @@ def problems(records: list[dict], questions: list[dict]) -> list[str]:
         name = question["id"]
         pair = [results.get((name, setting)) for setting, _ in SETTINGS]
         found += [f"{name} {setting}: no result" for (setting, _), r in zip(SETTINGS, pair) if r is None]
-        pair = [r for r in pair if r and r["unusable_reply"] is None]
+        pair = [r for r in pair if r]
         if len(pair) == 2:
             if pair[0]["gate_score"] != pair[1]["gate_score"]:
                 found.append(f"{name}: gate score differs between the settings")
@@ -128,6 +135,8 @@ def main() -> int:
     with open_project_answer_service(open_upload_library(args.project)) as service:
         records = run(service, questions, out)
     found = problems(records, questions)
+    print(f"unusable replies: {sum(r['unusable_reply'] is not None for r in records)}, "
+          f"technical failures: {sum(r['technical_failure'] is not None for r in records)}")
     print("\n".join(["INVALID OR INCOMPLETE:", *found]) if found else "valid: all fixed conditions hold")
     return 1 if found else 0
 
