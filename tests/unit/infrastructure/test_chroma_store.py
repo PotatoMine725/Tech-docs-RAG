@@ -182,3 +182,52 @@ def test_set_ef_search_all_dry_run_reports_without_changing(tmp_path):
     changes = set_ef_search_all(path, 1000, dry_run=True)
     assert changes == [(collection_name(CONFIG, MODEL), 100, 1000)]  # the one already at 1000 is not listed
     assert ChromaVectorStore(path, CONFIG, MODEL, ef_search=100, create=False).index_ef_search == 100
+
+
+def _source_chunk(source: str, index: int) -> DocumentChunk:
+    return make_chunk(index, chunk_id=f"{source}:{CONFIG}:{index:04d}", source_id=source)
+
+
+def _store_with_noise(tmp_path):
+    """60 'off' chunks nearer to the query than the 2 'on' chunks: more than top_k + overfetch (15)."""
+    store = ChromaVectorStore(tmp_path / "chroma", CONFIG, "m@2")
+    off = [_source_chunk("off", i) for i in range(60)]
+    on = [_source_chunk("on", i) for i in range(2)]
+    store.upsert(off + on, [[1.0, i / 1000] for i in range(60)] + [[0.5, 1.0], [0.4, 1.0]])
+    return store
+
+
+def test_source_filter_is_applied_inside_the_search(tmp_path):
+    """ADR-0011 D1: disabled files never use up result slots, so both enabled chunks come back."""
+    hits = _store_with_noise(tmp_path).search([1.0, 0.0], 15, source_ids={"on"})
+    assert [hit.chunk.chunk_id for hit in hits] == ["on:header-1600:0000", "on:header-1600:0001"]
+    assert [hit.rank for hit in hits] == [1, 2]
+
+
+def test_no_filter_and_an_empty_filter_are_different(tmp_path):
+    store = _store_with_noise(tmp_path)
+    assert store.search([1.0, 0.0], 15, source_ids=None) == store.search([1.0, 0.0], 15)
+    assert len(store.search([1.0, 0.0], 15)) == 15
+    store._collection.query = lambda **kwargs: pytest.fail("an empty filter must not reach Chroma")
+    assert store.search([1.0, 0.0], 15, source_ids=frozenset()) == []
+
+
+def test_without_a_filter_the_chroma_query_is_the_one_before_adr_0011(tmp_path, monkeypatch):
+    store = _store_with_noise(tmp_path)
+    seen, query = [], store._collection.query
+    monkeypatch.setattr(store._collection, "query", lambda **kwargs: seen.append(kwargs) or query(**kwargs))
+    store.search([1.0, 0.0], 3)
+    assert set(seen[0]) == {"query_embeddings", "n_results", "include"}
+
+
+def test_delete_source_removes_only_that_source_and_counts(tmp_path):
+    store = _store_with_noise(tmp_path)
+    assert store.delete_source("off") == 60
+    assert store.get_ids() == {"on:header-1600:0000", "on:header-1600:0001"}
+    assert store.delete_source("off") == 0
+    assert len(store.search([1.0, 0.0], 15)) == 2
+
+
+def test_delete_source_on_a_missing_read_only_collection_raises(tmp_path):
+    with pytest.raises(VectorStoreError):
+        ChromaVectorStore(tmp_path / "chroma", CONFIG, "m@2", create=False).delete_source("on")

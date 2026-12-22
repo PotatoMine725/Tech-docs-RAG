@@ -26,11 +26,14 @@ Rerank (ADR-0009, optional): with a reranker whose scores are absolute, the retr
 dense top-1 cosine: which score the gate reads with a reranker is an owner decision (ADR-0009, DECISION REQUIRED).
 A reranker without absolute scores (`none`) is not called, so the default path is unchanged.
 
+Source filter (ADR-0011 D1, upload projects): `source_ids` goes to both searches, so results and the gate score only
+see those sources. None (the corpora) = no filter.
+
 The question is composed to Unicode NFC before it is embedded or searched, like the indexed text (ADR-0008).
 """
 import time
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 
 from knowledge_assistant.application.common.passage import passage_body, passage_hash
@@ -123,6 +126,7 @@ class Retriever:
         rrf_k: int = RRF_K,
         reranker: Reranker | None = None,
         rerank_candidates: int = 20,
+        source_ids: Collection[str] | None = None,
     ) -> None:
         if top_k < 1 or overfetch < 0:
             raise ValueError(f"top_k must be >= 1 and overfetch >= 0, got {top_k}, {overfetch}")
@@ -144,8 +148,11 @@ class Retriever:
         self._reranker = reranker if reranker is not None and reranker.absolute_scores else None
         self.rerank_candidates = max(top_k, rerank_candidates)
         self._clock = clock
+        self._source_ids = None if source_ids is None else frozenset(source_ids)
 
     def retrieve(self, question: str) -> RetrievalResult:
+        if self._source_ids is not None and not self._source_ids:
+            raise RetrievalError("there is no searchable source (every file is disabled or not ready)")
         question = unicodedata.normalize("NFC", question)
         start = self._clock()
         vectors = self._embedder.embed([question], EmbeddingTask.QUERY)
@@ -154,14 +161,14 @@ class Retriever:
             raise RetrievalError(f"expected 1 query embedding, got {len(vectors)}")
         keep = self.rerank_candidates if self._reranker else self.top_k
         fetch = keep + self.overfetch
-        dense = self._store.search(vectors[0], fetch)
+        dense = self._store.search(vectors[0], fetch, source_ids=self._source_ids)
         if not dense:
             raise RetrievalError("the vector store returned no chunks (is the collection indexed?)")
         gate_score = max(hit.score for hit in dense)
         if self.mode == DENSE:
             hits = dense
         else:
-            sparse = self._keywords.search(question, fetch)
+            sparse = self._keywords.search(question, fetch, source_ids=self._source_ids)
             if self.mode == SPARSE:
                 if not sparse:
                     raise RetrievalError("the keyword index matched no chunk (no question word occurs in the index)")
