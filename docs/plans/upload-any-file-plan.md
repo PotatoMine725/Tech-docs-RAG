@@ -118,6 +118,17 @@ needs an ADR (D1) amending ADR-0002/0003 before U3. Clicking a citation opens th
 Suggested order: U0 → U1 → U2 → U2a → U2b → U4 → U3 → U7 → U5 → U6. U4 before U3 gets a usable app sooner
 (heading citations already work; `position` is added in U2).
 
+### 7.1 Proposed follow-ups from the gate check (2026-12-22, nothing built)
+
+Source: [`docs/reports/2026-12-22-upload-gate-check.md`](../reports/2026-12-22-upload-gate-check.md). Decision: upload projects
+keep the 0.5417 gate, at a known cost (4 of 13 answerable questions refused). A2, U5 and U6 below are question ids of that report.
+
+| Milestone | Proposed addition | Done when |
+|---|---|---|
+| U4 | When the gate refuses, show the retrieved passages with their sources, labelled "possibly related", with no generated answer | View-model test: a gate refusal carries the passages and sources, and the model is not called |
+| U2 | Numbers in file text can end up as citation markers (A2: right fact, no source shown). Find the exact cause, fix it, add a test. **Known so far:** the A2 passage has a bare slide number next to the fact, not a bracketed one; the model wrote it in brackets, and the app dropped it as out of range. Two cases to cover: a bare number the model turns into a marker, and a real `[n]` in file text, which could also point to a wrong passage when n is within 1 to 5 (not observed) | Cause written down; a test that fails before the fix and passes after it |
+| U2a | Add cases of two kinds: "similar but different quantity" (U5), and "related facts, but the asked value is missing" (U6) | New questions, written and confirmed before the runs. The gate-check questions are not reused as the pass test |
+
 ## 8. Verification
 
 - **Regression**: pinned hash of `normalized.jsonl` and chunk files for both corpora; eval v2 retrieval numbers

@@ -1,7 +1,8 @@
 # Gate check for upload projects: gate off vs 0.5417
 
 Status: **CONFIRMED by the owner** (2026-12-22), with three additions: the "inconclusive" result, pass condition 3, and the
-evidence record (sections 4 and 5). Nothing had been run when this was committed. The rule and the questions do not change
+evidence record (sections 4 and 5). Nothing had been run when this was committed. **Run on 2026-12-22, result: gate off does
+not pass** ([report](../reports/2026-12-22-upload-gate-check.md)). The rule and the questions do not change
 from here; a later change is an amendment and is reported as post-hoc.
 
 ## 1. Why
