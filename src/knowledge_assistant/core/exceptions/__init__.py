@@ -106,3 +106,15 @@ class RunConfigMismatch(EvaluationError):
 
 class ModelPurityError(EvaluationError):
     """An answer came from the fallback model or from a model other than the run's answer model."""
+
+
+class UploadError(KnowledgeAssistantError):
+    """An upload project or one of its files cannot be used as asked (ADR-0011)."""
+
+
+class UploadRejectedError(UploadError):
+    """A file is refused before anything is stored. `code` is stable for callers, the message is for the user."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
