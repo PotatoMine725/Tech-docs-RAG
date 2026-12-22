@@ -236,6 +236,8 @@ output/exports/*
 **/data/keyword/
 # Run logs (indexing, evaluation).
 **/data/logs/
+# Upload projects (ADR-0011): copies and converted text of the user's own files, their indexes and manifests.
+**/data/projects/
 
 # Corpus 2 (ADR-0008): raw files and converted text are not redistributable; only the manifest is committed
 corpus2/incoming/
