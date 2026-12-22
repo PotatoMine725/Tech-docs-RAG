@@ -122,7 +122,11 @@ class EmbeddingGemmaEmbedder:
                 self._int_type = np.int64 if "int64" in str(inputs["input_ids"].type) else np.int32
         return self._session, self._tokenizer
 
-    def _open(self) -> tuple[Any, Any]:
+    def check_files(self) -> None:
+        """Raises ConfigurationError when the model files are not there. Loads nothing."""
+        self._files()
+
+    def _files(self) -> tuple[Any, Any]:
         model_dir = self._settings.model_dir
         if model_dir is None:
             raise ConfigurationError(
@@ -132,7 +136,12 @@ class EmbeddingGemmaEmbedder:
         tokenizer_path = model_dir / "tokenizer.json"
         for path in (onnx_path, tokenizer_path):
             if not path.is_file():
-                raise ConfigurationError(f"local embedding model file not found: {path}")
+                raise ConfigurationError(f"local embedding model file not found: {path} (check LOCAL_EMBEDDING_MODEL_DIR)")
+        return onnx_path, tokenizer_path
+
+    def _open(self) -> tuple[Any, Any]:
+        onnx_path, tokenizer_path = self._files()
+        model_dir = self._settings.model_dir
         try:
             import onnxruntime as ort
             from tokenizers import Tokenizer
