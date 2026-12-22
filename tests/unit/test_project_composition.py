@@ -167,6 +167,7 @@ def test_the_direct_transport_ignores_a_configured_proxy(hostile):
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))  # unread data would reset the connection
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"direct")
