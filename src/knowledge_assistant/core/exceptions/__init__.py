@@ -14,6 +14,10 @@ class DocumentParseError(KnowledgeAssistantError):
     """A document could not be read or normalized; it is never dropped silently."""
 
 
+class NoTextExtractedError(DocumentParseError):
+    """The conversion worked but found no text, e.g. a scanned PDF."""
+
+
 class EmbeddingError(KnowledgeAssistantError):
     """Embedding failed after all retries, or the provider returned an invalid result."""
 
@@ -118,3 +122,15 @@ class UploadRejectedError(UploadError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
+
+
+class UploadCancelledError(UploadError):
+    """The user stopped the job."""
+
+
+class ConversionError(UploadError):
+    """A file could not be converted to text (damaged, timeout, memory cap, no text). Nothing of it is indexed."""
+
+
+class NeedsOcrError(ConversionError):
+    """A PDF without any text: a scan, readable only with OCR (ADR-0011 D6, D11)."""

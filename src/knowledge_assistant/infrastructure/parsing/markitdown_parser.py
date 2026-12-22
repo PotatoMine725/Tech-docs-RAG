@@ -13,7 +13,7 @@ C2-21) is escaped as `\\#` and stays text instead of becoming a heading (owner d
 import re
 from pathlib import Path
 
-from knowledge_assistant.core.exceptions import DocumentParseError
+from knowledge_assistant.core.exceptions import DocumentParseError, NoTextExtractedError
 from knowledge_assistant.core.models import Document, ParsedDocument
 from knowledge_assistant.infrastructure.parsing.markdown_normalizer import section_spans
 
@@ -27,6 +27,7 @@ _CONVERTERS = {
     ".txt": "PlainTextConverter",
 }
 MARKITDOWN_EXTENSIONS = tuple(_CONVERTERS)
+_TEXT_EXTENSIONS = (".html", ".htm", ".txt")
 # a line an ATX-heading reader would take as a heading (same shape as chunking.markdown_structure._ATX)
 _HEADING_LIKE = re.compile(r"^( {0,3})(#{1,6}(?:[ \t]|$))", re.MULTILINE)
 
@@ -37,7 +38,11 @@ def escape_heading_like_lines(text: str) -> str:
 
 
 class MarkItDownParser:
-    def __init__(self) -> None:
+    """`text_charset` (uploads, ADR-0011: "utf-8", already checked) is used for HTML and txt files. None keeps the
+    converters' own choice, which for txt is a guess from the bytes and can misread short Vietnamese text."""
+
+    def __init__(self, text_charset: str | None = None) -> None:
+        self._text_charset = text_charset
         self._converters: dict[str, object] = {}
 
     def parse(self, document: Document) -> ParsedDocument:
@@ -52,13 +57,14 @@ class MarkItDownParser:
             from markitdown import StreamInfo
 
             with path.open("rb") as stream:
-                info = StreamInfo(extension=extension, local_path=str(path), filename=path.name)
+                charset = self._text_charset if extension in _TEXT_EXTENSIONS else None
+                info = StreamInfo(extension=extension, local_path=str(path), filename=path.name, charset=charset)
                 result = self._converter(extension).convert(stream, info)
         except Exception as error:  # converters raise format-specific errors; one clear error for callers
             raise DocumentParseError(f"cannot convert {where}: {error}") from error
         text = result.markdown.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n").strip("\n")
         if not text.strip():  # e.g. a scanned PDF: an empty document must not vanish silently from the index
-            raise DocumentParseError(f"cannot convert {where}: no text extracted")
+            raise NoTextExtractedError(f"cannot convert {where}: no text extracted")
         if extension == ".pdf":
             text = escape_heading_like_lines(text)
         text += "\n"
