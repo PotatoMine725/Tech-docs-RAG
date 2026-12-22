@@ -69,7 +69,8 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
 - **Retrieval gate: 0.5417, not calibrated for uploads.** In the owner's sample check (2026-12-22, 16 files, 7 questions,
   one run) it refused 3 of the 6 answerable questions (scores 0.29, 0.48, 0.52), although the passage with the answer was
   among the five retrieved each time. The one question with no answer in the files scored 0.25. Seven questions are too
-  few to choose another value.
+  few to choose another value. A check with 20 new questions kept the gate: without it the model hallucinated on 2 of 7
+  unanswerable questions, with it 4 of 13 answerable ones are refused (`docs/reports/2026-12-22-upload-gate-check.md`).
 - **Text encoding.** Uploaded `.txt` and `.html` are decoded as UTF-8, which validation has checked. Without this,
   MarkItDown guesses the encoding of `.txt` files. The option is off for the corpora, so their text does not change.
 - **Privacy (D14).** Providers, retrieval mode and prompt come from the manifest. A manifest that names Gemini is refused.
