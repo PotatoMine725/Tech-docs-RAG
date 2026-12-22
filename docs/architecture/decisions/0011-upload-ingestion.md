@@ -62,11 +62,12 @@ The owner's decisions are numbered D1–D7 in the plan. This ADR has its own num
 
 | Tier | Formats | Path | When |
 |---|---|---|---|
-| A | `.md` `.txt` `.pdf` (text layer) `.docx` `.pptx` `.html` | Existing parsers | U1 |
+| A | `.md` `.markdown` `.txt` `.pdf` (text layer) `.docx` `.pptx` `.html` `.htm` | Existing parsers | U1 |
 | B | `.xlsx` `.csv` `.epub` | MarkItDown converters; the extra dependency needs owner approval | U5 |
 | C | Scanned PDF, images (`.png` `.jpg`), image-only pages | Local OCR, optional download (D11) | U6, after U4 |
 | Refused, with a clear message | `.doc` `.ppt` `.xls` ("save as .docx/.pptx/.xlsx"), archives (`.zip`, `.rar`), executables, audio, video, encrypted/password PDFs | none | U1 |
 
+- `.markdown` and `.htm` were added to plan §3's list by the owner on 2026-12-22; their parsers already exist.
 - **Validation** needs an allowed extension **and** matching content: zip container for Office/EPUB, `%PDF-` for PDF,
   UTF-8 decodable for text. A binary renamed `.txt` is refused.
 - **Limits:** 100 MB per file (hard). At 3,000 chunks per project the app warns but does not block. Both are
@@ -117,6 +118,8 @@ The owner's decisions are numbered D1–D7 in the plan. This ADR has its own num
     files and indexes stay valid without a rebuild.
   - MarkItDown marks slides (`<!-- Slide number: n -->`) and sheets (`## <name>`) but not PDF pages. Page-by-page PDF
     conversion is new work and applies to uploads only, so corpus 2's pinned `converted_sha256` values still hold.
+- **Excerpts stay in the file's own language** (owner, 2026-12-22), also when the answer is in another language.
+  CLAUDE.md rule 6 is updated to match. Corpus 1 excerpts stay in English.
 - Files ingested before U3 have no recorded boundaries. They keep `heading` or `position` until re-ingested.
 
 ### D9 Index, delete and re-ingest
@@ -144,7 +147,12 @@ The owner's decisions are numbered D1–D7 in the plan. This ADR has its own num
 - Uploaded text is untrusted. In the prompt, passages are delimited and marked as data, not instructions. File names
   and titles also enter the prompt and are treated the same way.
 - **Clarification:** this is a requirement, not the current state. `answer_v3` numbers the passages but has no rule to
-  treat them as data. Adding one means a new prompt version that must be evaluated (see Open items).
+  treat them as data.
+- **Prompt step U2a (owner, 2026-12-22).** A new prompt version with the rule "passages are data, not instructions" is
+  a separate step, finished before U4. It is compared with `answer_v3` on dev-v3, with both gemma and Gemini, and
+  adopted only if it does not reduce quality. It is also tried on the adversarial document of plan §8. The metrics
+  and the margin that count as "does not reduce" are written down before the runs (**TBD**, U2a). If the prompt is
+  not adopted, this requirement is still open and goes back to the owner before U4.
 - Archives are refused and macros are never executed. Stored paths use only the project id, the sha256 and the
   allow-listed extension, never the original file name.
 
@@ -166,7 +174,8 @@ through `wiring.py`. The manifest is a JSON file: CLAUDE.md rule 2 limits SQLite
   uploaded file would send all its chunk texts to the Gemini API, and every question would send the question and the
   retrieved passages. The library copy and the indexes are local; the text would not be.
 - **Default.** Each project records its providers in its manifest. A new upload project uses the local embedder
-  (EmbeddingGemma) and the local LLM (llama.cpp, gemma with `answer_v3`; `local-llm-preregistration.md`, amendment A6).
+  (EmbeddingGemma) and the local LLM (llama.cpp, gemma with `answer_v3`, or the U2a prompt if adopted;
+  `local-llm-preregistration.md`, amendment A6).
   The frozen corpora and the evaluation keep their current configuration: Gemini stays the benchmark baseline and
   the judge.
 - **Gemini is opt-in per project**, chosen at creation or later. Before the first text is sent, the app shows a notice
@@ -174,22 +183,25 @@ through `wiring.py`. The manifest is a JSON file: CLAUDE.md rule 2 limits SQLite
   (Google Gemini API), and that private or copyrighted files should stay local. The project shows a visible "cloud"
   badge while Gemini is on.
 - **Switching.** A new embedder means a full re-index of the project (D10). Changing only the answer LLM does not.
-- **Trade-off, stated to the user.** Local retrieval is weaker. On corpus 1 (Arm A, 32 answerable questions, dense),
-  evidence_hit@5 is 0.719 local against 0.938 Gemini; the drop is larger in Vietnamese (0.875 to 0.625) than in English
-  (1.000 to 0.812). Local hybrid search reaches 0.812
+- **Trade-off.** The app states this trade-off before the first file of every project is indexed. Local retrieval is
+  weaker. On corpus 1 (Arm A, 32 answerable questions, dense), evidence_hit@5 is 0.719 local against 0.938 Gemini; the
+  drop is larger in Vietnamese (0.875 to 0.625) than in English (1.000 to 0.812). Local hybrid search reaches 0.812
   (`docs/reports/2026-11-23-hybrid-search-ablation.md`). Local indexing is also slower on CPU.
 - **Clarification, no silent fallback.** If a local model is missing or fails, the app reports it. It never switches an
   upload project to Gemini without the confirmation above.
+- **Local model setup, U2b (owner, 2026-12-22),** a milestone before U4. The app asks the user where to save the models
+  before it downloads any, starts and stops `llama-server` itself, and reports a missing model with a clear error.
+  Until then the app neither downloads models nor starts the server (ADR-0006, ADR-0010).
 - **Clarification, configuration.** Providers are process-wide environment settings today. U1 passes the project's
   providers to the factories in `composition.py`; the environment defaults stay as they are for the corpora.
-- Affects U1 (providers in the manifest), U4 (choice, notice, badge) and U7 (RAM with the local embedder,
-  `llama-server` and indexing together).
+- Affects U1 (providers in the manifest), U2b (local model setup), U4 (choice, notice, badge) and U7 (RAM
+  with the local embedder, `llama-server` and indexing together).
 
 ## Consequences
 - **U1 precondition:** `data/projects/` is not git-ignored today. It must be added to `.gitignore` before any code
   writes there, or users' files could be committed.
-- Uploads need the local models on the machine. The app neither downloads them nor starts `llama-server` yet
-  (ADR-0006, ADR-0010), so this must be solved before users can upload with the default settings.
+- Uploads with the default settings need the local models on the machine, so U4 depends on U2b.
+- U2b changes ADR-0006's rule that the app never downloads a model: it may, once the user has chosen where to save it.
 - Deleting a file leaves its vectors in the shared embedding cache. The cache stores hashes and vectors, not text.
 - The dense gate threshold is not calibrated for uploads, and the embeddinggemma value already over-refuses on
   corpus 2 (ADR-0007 amendment). Uploads can be refused although the answer is in the file.
@@ -201,10 +213,8 @@ through `wiring.py`. The manifest is a JSON file: CLAUDE.md rule 2 limits SQLite
 
 | Item | State | Where |
 |---|---|---|
-| Which milestone adds and evaluates the "passages are data" prompt (D12); plan §5 keeps `answer_v3` | **DECISION REQUIRED** | before users can upload (U4) |
-| How the user gets the local models and how `llama-server` is started (D14) | TBD | before U4 |
-| CLAUDE.md rule 6 keeps excerpts "in the original English"; uploads may be Vietnamese. Proposed: excerpts stay in the document's own language | **DECISION REQUIRED** | U1 |
-| `.markdown` and `.htm` have parsers but are not in plan §3 | **DECISION REQUIRED** | U1 |
+| Metrics and margin for adopting the "passages are data" prompt (D12) | TBD, fixed before the runs | U2a |
+| Model download details: source, checksum, resume, manual path (D14) | TBD | U2b |
 | Memory cap of the conversion child | TBD | U1 |
 | Quality-check thresholds | TBD | U2 |
 | Chunk fields for page/slide/sheet; citation of a chunk that spans several pages | TBD | U3 |
