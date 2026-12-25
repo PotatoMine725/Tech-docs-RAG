@@ -10,6 +10,7 @@ format is `json` (ANSWER_SCHEMA, answer_v2 and earlier).
 import re
 from pathlib import Path
 
+from knowledge_assistant.application.citation.citations import neutralise_markers as without_markers
 from knowledge_assistant.application.common.passage import passage_body
 from knowledge_assistant.application.common.language import LANGUAGE_NAMES
 from knowledge_assistant.core.models import HEADING_PATH_SEPARATOR, RetrievedChunk
@@ -51,35 +52,44 @@ def load_template(prompts_dir: str | Path, version: str) -> str:
     return template
 
 
-def render_passage(number: int, hit: RetrievedChunk) -> str:
+def render_passage(number: int, hit: RetrievedChunk, neutralise_markers: bool = False) -> str:
     chunk = hit.chunk
     heading = HEADING_PATH_SEPARATOR.join(chunk.heading_path)
-    return f"[{number}] {chunk.document_name} — {heading}\n{passage_body(chunk).strip()}"
+    text = f"{chunk.document_name} — {heading}\n{passage_body(chunk).strip()}"
+    return f"[{number}] {without_markers(text) if neutralise_markers else text}"
 
 
-def render_passages(retrieved: tuple[RetrievedChunk, ...] | list[RetrievedChunk]) -> str:
+def render_passages(
+    retrieved: tuple[RetrievedChunk, ...] | list[RetrievedChunk], neutralise_markers: bool = False
+) -> str:
     """Passages numbered 1..k in the given (rank) order, separated by a blank line."""
-    return "\n\n".join(render_passage(number, hit) for number, hit in enumerate(retrieved, start=1))
+    return "\n\n".join(render_passage(number, hit, neutralise_markers) for number, hit in enumerate(retrieved, start=1))
 
 
-def build_prompt(template: str, question: str, language: str, retrieved: tuple[RetrievedChunk, ...]) -> str:
+def build_prompt(
+    template: str, question: str, language: str, retrieved: tuple[RetrievedChunk, ...], neutralise_markers: bool = False
+) -> str:
     """One pass over the template: inserted text is never scanned again, so a "{question}" inside a passage stays."""
     values = {
         "answer_language": LANGUAGE_NAMES[language],
-        "passages": render_passages(retrieved),
+        "passages": render_passages(retrieved, neutralise_markers),
         "question": question,
     }
     return _PLACEHOLDER.sub(lambda match: values[match.group(1)], template)
 
 
 class PromptBuilder:
-    def __init__(self, template: str, version: str) -> None:
+    """`neutralise_markers`: rewrite `[n]` in file names, headings and passages (upload projects, U2). Off by default:
+    the corpora's prompts stay byte-identical."""
+
+    def __init__(self, template: str, version: str, neutralise_markers: bool = False) -> None:
         self.answer_format, self.template = split_format(template)
         self.version = version
+        self.neutralise_markers = neutralise_markers
 
     @classmethod
-    def from_dir(cls, prompts_dir: str | Path, version: str) -> "PromptBuilder":
-        return cls(load_template(prompts_dir, version), version)
+    def from_dir(cls, prompts_dir: str | Path, version: str, neutralise_markers: bool = False) -> "PromptBuilder":
+        return cls(load_template(prompts_dir, version), version, neutralise_markers)
 
     def build(self, question: str, language: str, retrieved: tuple[RetrievedChunk, ...]) -> str:
-        return build_prompt(self.template, question, language, retrieved)
+        return build_prompt(self.template, question, language, retrieved, self.neutralise_markers)

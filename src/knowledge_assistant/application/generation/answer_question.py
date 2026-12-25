@@ -8,6 +8,9 @@ Two insufficient layers (OD-9, retrieval-spec.md):
 An insufficient answer shows the localized message, keeps `missing_information`, and may keep related citations
 (owner decision D2, 2026-09-24). Unusable LLM output raises GenerationError, and a provider failure raises an LLMError
 (quota | unavailable | other, RAG-003); neither is ever turned into "insufficient".
+
+With a `prompt_meter` (upload projects, U2) the prompt is counted before it is sent, and whole passages are left out
+from the lowest rank up until prompt + answer reserve fit the context. `retrieved` is then what was sent.
 """
 import json
 import re
@@ -23,9 +26,9 @@ from knowledge_assistant.application.citation.citations import (
 from knowledge_assistant.application.common.language import detect_language
 from knowledge_assistant.application.generation.prompt_builder import ANSWER_SCHEMA, PromptBuilder
 from knowledge_assistant.application.retrieval.retrieve import Retriever
-from knowledge_assistant.core.exceptions import GenerationError
-from knowledge_assistant.core.interfaces.llm import LLM, LLMRequest
-from knowledge_assistant.core.models import AnswerResult
+from knowledge_assistant.core.exceptions import GenerationError, PromptTooLongError
+from knowledge_assistant.core.interfaces.llm import LLM, LLMRequest, PromptMeter
+from knowledge_assistant.core.models import AnswerResult, RetrievedChunk
 
 RETRIEVAL_GATE = "retrieval_gate"
 LLM_LAYER = "llm"
@@ -98,6 +101,7 @@ class AnswerQuestion:
         messages: dict[str, str],
         threshold: float,
         clock: Callable[[], float] = time.perf_counter,
+        prompt_meter: PromptMeter | None = None,
     ) -> None:
         self._retriever = retriever
         self._llm = llm
@@ -105,6 +109,23 @@ class AnswerQuestion:
         self._messages = messages
         self.threshold = threshold
         self._clock = clock
+        self._meter = prompt_meter
+
+    def _fitting_request(
+        self, question: str, language: str, retrieved: tuple[RetrievedChunk, ...], schema: dict | None
+    ) -> tuple[LLMRequest, tuple[RetrievedChunk, ...]]:
+        """The request to send and the passages in it."""
+        while True:
+            request = LLMRequest(prompt=self._prompts.build(question, language, retrieved), response_schema=schema)
+            size = self._meter.measure(request) if self._meter else None
+            if size is None or size.fits:
+                return request, retrieved
+            if len(retrieved) == 1:
+                raise PromptTooLongError(
+                    f"the question with only the best passage takes {size.prompt_tokens:,} tokens, and with "
+                    f"{size.answer_reserve:,} kept for the answer that is more than the model's context of "
+                    f"{size.context_tokens:,}; ask a shorter question, or start llama-server with a larger context (-c)")
+            retrieved = retrieved[:-1]
 
     def ask(self, question: str) -> AnswerResult:
         start = self._clock()
@@ -115,7 +136,6 @@ class AnswerQuestion:
         common = {
             "question": question,
             "language": language,
-            "retrieved": retrieved,
             "prompt_version": self._prompts.version,
             "duplicates_dropped": retrieval.duplicates_dropped,
             "gate_score": retrieval.gate_score,
@@ -126,20 +146,22 @@ class AnswerQuestion:
             return AnswerResult(
                 answer=self._messages[language], insufficient=True, insufficient_reason=RETRIEVAL_GATE,
                 missing_information=None, citations=(), dropped_markers=(), uncited_sentences=0,
-                latency_ms=latency, llm=None, **common,
+                latency_ms=latency, llm=None, retrieved=retrieved, **common,
             )
 
-        prompt = self._prompts.build(question, language, retrieved)
-        generate_start = self._clock()
         text_format = getattr(self._prompts, "answer_format", "json") == "text"
-        schema = None if text_format else ANSWER_SCHEMA
-        response = self._llm.generate(LLMRequest(prompt=prompt, response_schema=schema))
+        count_start = self._clock()
+        request, sent = self._fitting_request(question, language, retrieved, None if text_format else ANSWER_SCHEMA)
+        generate_start = self._clock()
+        if self._meter:
+            latency["count_tokens"] = (generate_start - count_start) * 1000.0
+        response = self._llm.generate(request)
         latency["generate"] = (self._clock() - generate_start) * 1000.0  # wall time: model + waits + failed attempts
         latency["retry_wait"] = response.retry_wait_ms  # backoff between attempts (RAG-003)
         latency["throttle_wait"] = response.throttle_wait_ms  # client-side per-minute throttle (RAG-003)
         data = parse_answer_text(response.text) if text_format else parse_answer_json(response.text)
 
-        answer, citations, dropped = resolve_citations(data["answer"], data["cited_passages"], retrieved)
+        answer, citations, dropped = resolve_citations(data["answer"], data["cited_passages"], sent)
         missing = data["missing_information"].strip() or None
         insufficient = data["insufficient"]
         latency["total"] = (self._clock() - start) * 1000.0
@@ -153,5 +175,8 @@ class AnswerQuestion:
             uncited_sentences=0 if insufficient else count_uncited_sentences(answer),
             latency_ms=latency,
             llm=response,
+            retrieved=sent,
+            dropped_passages=retrieved[len(sent):],
+            answer_cut=response.cut,
             **common,
         )

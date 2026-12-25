@@ -8,7 +8,7 @@ import pytest
 
 from knowledge_assistant import composition
 from scripts.ingestion import upload as cli
-from tests.unit.test_project_composition import LocalModel, _sent, hostile  # noqa: F401  (fixture)
+from tests.unit.test_project_composition import CHAT_URL, COUNT_URLS, LocalModel, _sent, hostile  # noqa: F401  (fixture)
 from tests.upload_fixtures import MARKDOWN, TIER_A, pdf, write
 
 
@@ -89,9 +89,57 @@ def test_ask_answers_with_the_uploaded_file_as_source(run, tmp_path, monkeypatch
     result = _json(run("ask", project, "How do I retry?", "--json"))
     assert result["citations"][0]["document_name"] == "retry.md"
     assert result["project"] == project and result["prompt_version"] == "answer_v3"
-    assert result["model_used"] == "local-model" and len(urls) == 1
+    assert result["model_used"] == "local-model" and urls == [*COUNT_URLS, CHAT_URL]
+    assert result["dropped_passages"] == [] == result["retrieved_not_cited"]
+    assert result["answer_cut"] is False is result["no_source_cited"]
     code, out, _ = run("ask", project, "How do I retry?")
-    assert code == 0 and "[1] retry.md" in out
+    assert code == 0 and "[1] retry.md" in out and "WARNING" not in out
+
+
+@pytest.fixture
+def two_files(run, tmp_path):
+    project = _create(run)
+    run("add", project, write(tmp_path, "one.md", MARKDOWN), write(tmp_path, "two.md", MARKDOWN + "\nMore backoff.\n"))
+    return project
+
+
+def test_ask_says_which_passages_did_not_fit(run, two_files, monkeypatch):
+    prompts = []
+    _sent(monkeypatch, tokens=lambda prompt: 3000 + 1000 * prompt.count("\n[2] "), prompts=prompts)
+    result = _json(run("ask", two_files, "How do I retry?", "--json"))
+    dropped = result["dropped_passages"]
+    assert dropped and [d["rank"] for d in dropped] == list(range(2, 2 + len(dropped)))
+    assert dropped[0]["document_name"] in ("one.md", "two.md") and dropped[0]["chunk_id"]
+    assert "\n[2] " not in prompts[0]
+    code, out, _ = run("ask", two_files, "How do I retry?")
+    assert code == 0 and f"WARNING: {len(dropped)} of {len(dropped) + 1} passages" in out
+    assert f"rank 2: {dropped[0]['document_name']}" in out
+
+
+def test_ask_marks_a_cut_answer(run, two_files, monkeypatch):
+    _sent(monkeypatch, reply="Use exponential [1]", finish="length")
+    result = _json(run("ask", two_files, "How do I retry?", "--json"))
+    assert result["answer_cut"] is True and result["insufficient"] is False
+    code, out, _ = run("ask", two_files, "How do I retry?")
+    assert code == 0 and "WARNING: the answer is incomplete" in out
+    assert out.index("WARNING: the answer is incomplete") < out.index("Citations:")
+
+
+def test_ask_lists_the_passages_of_an_answer_without_a_source_as_retrieved_not_cited(run, two_files, monkeypatch):
+    _sent(monkeypatch, reply="Use exponential backoff [17].")
+    result = _json(run("ask", two_files, "How do I retry?", "--json"))
+    assert result["no_source_cited"] is True and result["citations"] == [] and result["dropped_markers"] == [17]
+    listed = result["retrieved_not_cited"]
+    assert [p["rank"] for p in listed] == list(range(1, len(listed) + 1)) and listed[0]["excerpt"]
+    code, out, _ = run("ask", two_files, "How do I retry?")
+    assert code == 0 and "WARNING: no source cited" in out and "retrieved, not cited" in out
+    assert f"rank 1: {listed[0]['document_name']}" in out and "Citations:" not in out
+
+
+def test_a_passage_that_cannot_fit_is_a_setup_error(run, two_files, monkeypatch):
+    urls = _sent(monkeypatch, tokens=lambda prompt: 4000)
+    code, _, err = run("ask", two_files, "How do I retry?")
+    assert code == 4 and "ERROR (setup)" in err and "4,096" in err and CHAT_URL not in urls
 
 
 def test_a_gate_refusal_says_the_gate_is_not_calibrated(run, tmp_path, monkeypatch):

@@ -1,6 +1,6 @@
 # Plan — upload any file (Phase 3 ingestion)
 
-Status: **APPROVED** (2026-12-22; owner accepted D1–D6 as recommended, §9). Nothing here is built yet. Parent roadmap: `local-rag-upgrade-plan.md` §7.2 and
+Status: **APPROVED** (2026-12-22; owner accepted D1–D6 as recommended, §9). U0 and U1 are done (§7). Parent roadmap: `local-rag-upgrade-plan.md` §7.2 and
 §7.2.1; this file replaces neither, it turns them into an executable sequence for one feature: a student adds their own
 files to the app and asks questions over them.
 
@@ -105,7 +105,7 @@ needs an ADR (D1) amending ADR-0002/0003 before U3. Clicking a citation opens th
 | # | Deliverable | Done when |
 |---|---|---|
 | U0 (done 2026-12-22: [ADR-0011](../architecture/decisions/0011-upload-ingestion.md)) | ADR-0011 (upload ingestion: scopes, ids, formats, citation types, subprocess conversion), recording §9 | ADR accepted |
-| U1 | Headless upload use case + CLI `scripts/ingestion/upload.py`: validate, library, subprocess convert, converted `.md`, hash ids, both indexes, `VectorStore.delete_source`, delete/re-ingest, Tier A, binary-`.txt` and legacy-format refusal | Offline tests; corpora hashes unchanged; a 10-file mixed EN/VI sample indexes and answers via CLI |
+| U1 (done 2026-12-22, PR #60. Sample run: 3 of 7 questions passed; 3 gate refusals, 1 fact misstated by the model. See the [gate-check report](../reports/2026-12-22-upload-gate-check.md)) | Headless upload use case + CLI `scripts/ingestion/upload.py`: validate, library, subprocess convert, converted `.md`, hash ids, both indexes, `VectorStore.delete_source`, delete/re-ingest, Tier A, binary-`.txt` and legacy-format refusal | Offline tests; corpora hashes unchanged; a 10-file mixed EN/VI sample indexes and answers via CLI |
 | U2 | Quality checks + heading-less fallback chunking + `position` citations for heading-less chunks (uploads only) | Heading-less uploads cite `position`, whether or not the fallback is adopted; fallback measured on eval v2 (evidence_hit main metric) vs current arms; adopted only if no-harm on corpus 1 and better on corpus 2 |
 | U2a | Prompt version with "passages are data, not instructions" (ADR-0011 D12) | Compared with answer_v3 on dev-v3, with gemma and Gemini; adopted only if quality does not drop; criteria written before the runs |
 | U2b | Local model setup (ADR-0011 D14): ask where to save before downloading, start/stop `llama-server` from the app, clear error when a model is missing | Works on a machine without the models; offline tests for the missing-model errors |
@@ -117,6 +117,22 @@ needs an ADR (D1) amending ADR-0002/0003 before U3. Clicking a citation opens th
 
 Suggested order: U0 → U1 → U2 → U2a → U2b → U4 → U3 → U7 → U5 → U6. U4 before U3 gets a usable app sooner
 (heading citations already work; `position` is added in U2).
+
+### 7.1 Proposed follow-ups from the gate check (2026-12-22)
+
+State 2026-12-25: the two U2 rows are built and tested offline; the server measurements and the reserve decision are open
+([report](../reports/2026-12-25-upload-context-budget.md)). The other rows are not built.
+
+Source: [`docs/reports/2026-12-22-upload-gate-check.md`](../reports/2026-12-22-upload-gate-check.md). Decision: upload projects
+keep the 0.5417 gate, at a known cost (4 of 13 answerable questions refused). A2, U5 and U6 below are question ids of that report.
+
+| Milestone | Proposed addition | Done when |
+|---|---|---|
+| U4 | When the gate refuses, show the retrieved passages with their sources, labelled "possibly related", with no generated answer | View-model test: a gate refusal carries the passages and sources, and the model is not called |
+| U2 | Numbers in file text can end up as citation markers (A2: right fact, no source shown). Find the exact cause, fix it, add a test. **Known so far:** the A2 passage has a bare slide number next to the fact, not a bracketed one; the model wrote it in brackets, and the app dropped it as out of range. Two cases to cover: a bare number the model turns into a marker, and a real `[n]` in file text, which could also point to a wrong passage when n is within 1 to 5 (not observed) | Cause written down; a test that fails before the fix and passes after it |
+| U2a | Add cases of two kinds: "similar but different quantity" (U5), and "related facts, but the asked value is missing" (U6) | New questions, written and confirmed before the runs. The gate-check questions are not reused as the pass test |
+| U2 | **Context budget.** Count tokens with the server's own tokenizer before each request, and always reserve room for the answer. If the prompt is over budget, drop the lowest-ranked passages first; never cut silently, log what was dropped. Detect answers that stop at the token limit. Why: the largest gate-check prompt was 3,816 of 4,096 tokens, which leaves 280 for the answer; and the llama.cpp adapter stores the server's finish reason but nothing checks it, so a cut answer looks complete today | Reserve size chosen from measured answer lengths. Tests: an over-budget prompt drops the lowest rank first and logs it; an answer stopped at the limit is detected. RAM and time to first token measured at `-c 6144` and `-c 4096`, against the 3.5 GB server limit. **Changing the default context size needs the owner's approval** |
+| U2a | **Answer check.** After gemma answers, verify the citations, then ask gemma whether the cited passages answer exactly what was asked. It targets the U5 and U6 patterns, and also misstated facts (old question O1 of the report) | Measured on new questions, with a held-out set from different files: errors caught, correct answers wrongly rejected, added time. The criteria are written before the runs. **Relaxing the gate is considered only if this check works** |
 
 ## 8. Verification
 
