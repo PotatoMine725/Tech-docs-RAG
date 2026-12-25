@@ -50,13 +50,26 @@ def hostile(monkeypatch, tmp_path):
     return tmp_path
 
 
-def _sent(monkeypatch, reply="Use exponential backoff [1]."):
-    """Replaces the network under llama.cpp's transport; returns the list of URLs asked."""
+COUNT_URLS = ["http://127.0.0.1:8080/props", "http://127.0.0.1:8080/v1/chat/completions/input_tokens"]
+CHAT_URL = "http://127.0.0.1:8080/v1/chat/completions"
+
+
+def _sent(monkeypatch, reply="Use exponential backoff [1].", finish="stop", tokens=lambda prompt: 900, prompts=None):
+    """Replaces the network under llama.cpp's transport; returns the list of URLs asked. `tokens` is the fake
+    tokenizer, `prompts` collects the prompts of the answer requests."""
     urls = []
 
     def transport(url, body, timeout_s):
         urls.append(url)
-        return 200, json.dumps({"choices": [{"message": {"content": reply}, "finish_reason": "stop"}]}).encode()
+        if url.endswith("/props"):
+            data = {"default_generation_settings": {"n_ctx": 4096}}
+        elif url.endswith("/input_tokens"):
+            data = {"input_tokens": tokens(json.loads(body)["messages"][-1]["content"])}
+        else:
+            if prompts is not None:
+                prompts.append(json.loads(body)["messages"][-1]["content"])
+            data = {"choices": [{"message": {"content": reply}, "finish_reason": finish}]}
+        return 200, json.dumps(data).encode()
     monkeypatch.setattr(composition, "direct_transport", transport)
     return urls
 
@@ -77,7 +90,22 @@ def test_add_and_ask_never_create_a_gemini_client(hostile, monkeypatch):
         result = service.ask("How do I retry?")
     assert result.answer == "Use exponential backoff [1]." and result.citations[0].source_id == file.source_id
     assert result.citations[0].document_name == "retry.md"
-    assert urls == ["http://127.0.0.1:8080/v1/chat/completions"]
+    assert urls == [*COUNT_URLS, CHAT_URL]
+
+
+def test_projects_count_the_prompt_and_neutralise_file_text_and_the_corpora_do_neither(hostile, monkeypatch):
+    monkeypatch.setattr(composition, "EmbeddingGemmaEmbedder", LocalModel)
+    prompts = []
+    _sent(monkeypatch, prompts=prompts)
+    library = composition.create_upload_project("p")
+    with composition.open_upload_service(library) as service:
+        service.add([write(hostile, "a.md", MARKDOWN + "\nSee note [7].\n")])
+    with composition.open_project_answer_service(library) as service:
+        service.ask("How do I retry?")
+    assert "note [ 7 ]" in prompts[0] and "[7]" not in prompts[0]
+    monkeypatch.setattr(composition, "create_retriever", lambda *args, **kwargs: None)
+    corpus = composition.build_answer_service("A", object(), object())
+    assert corpus._meter is None and corpus._prompts.neutralise_markers is False
 
 
 def test_the_guard_of_the_test_above_works(hostile):
@@ -168,16 +196,23 @@ def test_the_direct_transport_ignores_a_configured_proxy(hostile):
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
             self.rfile.read(int(self.headers["Content-Length"]))  # unread data would reset the connection
+            self._reply(b"direct")
+
+        def do_GET(self):
+            self._reply(b"direct GET")
+
+        def _reply(self, body):
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(b"direct")
+            self.wfile.write(body)
 
         def log_message(self, *args):
             pass
     server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.handle_request, daemon=True).start()
+    threading.Thread(target=lambda: [server.handle_request() for _ in range(2)], daemon=True).start()
     try:
         assert llamacpp_llm.direct_transport(f"http://127.0.0.1:{server.server_port}/x", b"{}", 5) == (200, b"direct")
+        assert llamacpp_llm.direct_transport(f"http://127.0.0.1:{server.server_port}/x", None, 5) == (200, b"direct GET")
     finally:
         server.server_close()
 

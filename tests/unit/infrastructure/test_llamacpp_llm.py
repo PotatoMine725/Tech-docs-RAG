@@ -101,3 +101,59 @@ def test_settings_need_a_model_id_and_valid_kwargs(monkeypatch):
     monkeypatch.setenv("LLAMACPP_URL", "http://localhost:9000/")
     settings = get_llamacpp_settings()
     assert settings.base_url == "http://localhost:9000" and settings.chat_template_kwargs == {"enable_thinking": False}
+
+
+# --- counting the prompt (U2 PR 1) -------------------------------------------------------------------------------------
+
+PROPS = {"default_generation_settings": {"n_ctx": 4096}, "total_slots": 1}
+
+
+class Server:
+    """A fake llama-server: one (status, body) per path. A body of None is a GET, as in the real transports."""
+
+    def __init__(self, props=(200, PROPS), count=(200, {"object": "response.input_tokens", "input_tokens": 3816})):
+        self.replies, self.calls = {"/props": props, "/v1/chat/completions/input_tokens": count}, []
+
+    def __call__(self, url, body, timeout_s):
+        path = url.removeprefix("http://127.0.0.1:8080")
+        self.calls.append((path, body))
+        status, reply = self.replies.get(path, (200, None))
+        return status, _reply() if reply is None else reply if isinstance(reply, bytes) else json.dumps(reply).encode()
+
+
+def test_measure_counts_the_exact_chat_request_and_reads_the_context_from_the_server():
+    server = Server()
+    llm = LlamaCppLLM(SETTINGS, transport=server)
+    request = LLMRequest("PROMPT")
+    size = llm.measure(request)
+    assert (size.prompt_tokens, size.answer_reserve, size.context_tokens) == (3816, 512, 4096)
+    assert not size.fits and llm.requests == 0  # a count is not an answer request
+    llm.generate(request)
+    calls = dict(server.calls)
+    assert calls["/props"] is None
+    assert calls["/v1/chat/completions/input_tokens"] == calls["/v1/chat/completions"]
+
+
+@pytest.mark.parametrize("server", [
+    Server(props=(200, {"n_ctx_train": 131072})), Server(props=(200, b"not json")), Server(props=(200, [])),
+    Server(props=(200, {"default_generation_settings": {"n_ctx": 0}})),
+    Server(props=(200, {"default_generation_settings": {"n_ctx": True}})),
+    Server(count=(200, {"tokens": 12})), Server(count=(200, {"input_tokens": "12"})), Server(count=(404, b"no route")),
+])
+def test_a_count_that_cannot_be_read_is_an_error_never_a_guess(server):
+    with pytest.raises(LLMRequestError) as caught:
+        LlamaCppLLM(SETTINGS, transport=server).measure(LLMRequest("P"))
+    assert "count" in str(caught.value) or "input_tokens" in str(caught.value)
+
+
+@pytest.mark.parametrize("transport", [Transport(error=ConnectionRefusedError("refused")), Transport(status=503)])
+def test_a_server_that_is_down_while_counting_is_unavailable(transport):
+    llm = LlamaCppLLM(SETTINGS, transport=lambda url, body, t: transport(url, body or b"{}", t))
+    with pytest.raises(LLMUnavailableError):
+        llm.measure(LLMRequest("P"))
+
+
+@pytest.mark.parametrize(("reason", "cut"), [("length", True), ("stop", False), (None, False)])
+def test_an_answer_stopped_at_the_limit_is_marked_as_cut(reason, cut):
+    body = json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": reason}]}).encode()
+    assert _llm(Transport(body=body)).generate(LLMRequest("P")).cut is cut

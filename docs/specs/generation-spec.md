@@ -41,6 +41,16 @@ a word with a letter shared with other languages (e.g. "café") → "vi".
    markers resolved (citation-spec.md); a non-empty `missing_information` on a partial answer is kept too.
 4. `latency_ms`: `embed_query`, `retrieve`, `generate` (wall time of the LLM call: model time, waits and failed attempts), `retry_wait` and `throttle_wait` (both from the LLM response; see Resilience), `total`. The three LLM keys are absent when the gate fired.
 
+### Context budget (upload projects, U2)
+- Before the request is sent, `llama-server` reports its context size and counts the complete chat request. Prompt + answer
+  reserve must fit. The reserve is the `max_tokens` sent (`LOCAL_LLM_MAX_OUTPUT_TOKENS`, default 512).
+- Over budget: whole passages are left out from the lowest rank up, with a new count each time. `AnswerResult.retrieved`, the
+  passage numbers and the citations refer to what was sent; `AnswerResult.dropped_passages` holds the rest.
+- The best passage alone does not fit: `PromptTooLongError` (kind `setup`). A failed count is an LLM error, never an estimate.
+- `finish_reason: length` sets `AnswerResult.answer_cut`. The answer is shown as incomplete, never as "insufficient".
+- The corpora and the evaluation do not count: `AnswerQuestion` gets no `prompt_meter` there. JSON keys of the upload CLI:
+  docstring of `scripts/ingestion/upload.py`.
+
 ## Messages
 `config/messages.json`: EN "The document collection does not contain enough information to answer this question.";
 VI "Bộ tài liệu hiện có không chứa đủ thông tin để trả lời câu hỏi này."

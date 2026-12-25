@@ -8,7 +8,7 @@ never recorded (RAG-002 fix F1, owner decision).
 import re
 
 from knowledge_assistant.application.common.passage import passage_body
-from knowledge_assistant.core.models import HEADING_PATH_SEPARATOR, Citation, RetrievedChunk
+from knowledge_assistant.core.models import HEADING_PATH_SEPARATOR, AnswerResult, Citation, RetrievedChunk
 
 EXCERPT_CHARS = 300
 MIN_WORDS_FOR_FACT = 5  # shorter sentences are not counted by `count_uncited_sentences`
@@ -79,6 +79,13 @@ def _mask_non_markers(text: str) -> str:
     return "".join(chars)
 
 
+def neutralise_markers(text: str) -> str:
+    """The text with every `[n]` written as `[ n ]`, which is not a marker, for file text in a prompt: a number copied
+    from the file cannot then be read as a citation. The spaces keep code valid (`a[ 1 ]`; `a(1)` would be a call).
+    Code is rewritten too, because the model may copy it without backticks. `[0]` is never a marker and stays."""
+    return _MARKER.sub(lambda m: f"[ {m.group(1)} ]" if int(m.group(1)) >= 1 else m.group(), text)
+
+
 def excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
     """The first `limit` characters, cut back to the last word boundary. A verbatim prefix of the text (no ellipsis
     added), so it can be found in the chunk."""
@@ -139,6 +146,11 @@ def build_citation(hit: RetrievedChunk, marker: int) -> Citation:
         source_url=chunk.source_url or "",
         location_type=chunk.location_type,
     )
+
+
+def cites_no_source(result: AnswerResult) -> bool:
+    """An answer without any valid marker: to be shown with a "no source cited" notice (plan §6.2)."""
+    return not result.insufficient and not result.citations
 
 
 def resolve_citations(

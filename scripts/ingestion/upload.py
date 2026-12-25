@@ -27,9 +27,15 @@ JSON (--json), one document on stdout:
                        "conversion_s", "peak_memory_mb", "warnings"}]}; result: ready | failed | needs_ocr | duplicate |
                        refused | cancelled | not_added
   enable, disable, delete   {"project": P, "files": [F]}
-  ask                  the document of scripts/ask.py plus "project" and "note" (null, or why a refusal may be wrong)
+  ask                  the document of scripts/ask.py (latency_ms also has "count_tokens") plus:
+                       "project"; "note": null, or why a refusal may be wrong;
+                       "answer_cut": true when the model stopped at its length limit, so the answer is incomplete;
+                       "dropped_passages": [S], lowest ranks left out because the prompt would not fit the context;
+                       "no_source_cited": true for an answer without a valid [n];
+                       "retrieved_not_cited": [S], then the passages the model was given, else []
   P = {"id", "name", "created_at", "settings", "files", "chunks"}
   F = {"id", "name", "status", "enabled", "chunks", "size", "added_at", "reason", "needs_reindex", "warnings"}
+  S = {"rank", "document_name", "location", "excerpt", "source_id", "chunk_id"}
 On failure: {"error": {"kind", "message"}}, kinds as in scripts/ask.py plus "upload".
 """
 import argparse
@@ -44,6 +50,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(PROJECT_ROOT / "src"), str(PROJECT_ROOT)]
 
+from knowledge_assistant.application.citation.citations import build_citation, cites_no_source  # noqa: E402
 from knowledge_assistant.application.ingestion.upload import (  # noqa: E402
     CHUNK_WARNING,
     FileOutcome,
@@ -59,6 +66,7 @@ from knowledge_assistant.composition import (  # noqa: E402
 )
 from knowledge_assistant.config import PROJECT_ID  # noqa: E402
 from knowledge_assistant.core.exceptions import KnowledgeAssistantError, UploadError  # noqa: E402
+from knowledge_assistant.core.models import AnswerResult, RetrievedChunk  # noqa: E402
 from knowledge_assistant.core.models.upload import FileStatus, LibraryFile, UploadProject  # noqa: E402
 from knowledge_assistant.infrastructure.gemini_retry import redact_key  # noqa: E402
 from knowledge_assistant.infrastructure.persistence.upload_library import list_project_ids  # noqa: E402
@@ -97,6 +105,36 @@ def outcome_dict(outcome: FileOutcome) -> dict:
             "conversion_s": None if outcome.seconds is None else round(outcome.seconds, 1),
             "peak_memory_mb": None if outcome.peak_memory_mb is None else round(outcome.peak_memory_mb),
             "warnings": list(outcome.warnings)}
+
+
+def passage_dict(hit: RetrievedChunk) -> dict:
+    source = build_citation(hit, hit.rank)
+    return {"rank": hit.rank, "document_name": source.document_name, "location": source.location,
+            "excerpt": source.excerpt, "source_id": source.source_id, "chunk_id": source.chunk_id}
+
+
+def answer_checks(result: AnswerResult) -> dict:
+    """What the user must know about how the answer came about (U2)."""
+    no_source = cites_no_source(result)
+    return {"answer_cut": result.answer_cut, "dropped_passages": [passage_dict(h) for h in result.dropped_passages],
+            "no_source_cited": no_source,
+            "retrieved_not_cited": [passage_dict(h) for h in result.retrieved] if no_source else []}
+
+
+def answer_notices(checks: dict, passages_sent: int) -> tuple[str, ...]:
+    def listed(passages: list[dict]) -> list[str]:
+        return [f"  rank {p['rank']}: {p['document_name']}" + (f" — {p['location']}" if p["location"] else "")
+                for p in passages]
+    lines, dropped = [], checks["dropped_passages"]
+    if checks["answer_cut"]:
+        lines.append("WARNING: the answer is incomplete: the model stopped at its length limit.")
+    if dropped:
+        lines += [f"WARNING: {len(dropped)} of {len(dropped) + passages_sent} passages did not fit the model's context "
+                  "and were not used:", *listed(dropped)]
+    if checks["no_source_cited"]:
+        lines += ["WARNING: no source cited. The model did not say which passage the answer comes from; check it "
+                  "yourself.", "Passages given to the model (retrieved, not cited):", *listed(checks["retrieved_not_cited"])]
+    return tuple(lines)
 
 
 def find_project(reference: str):
@@ -233,8 +271,10 @@ class Command:
             result = service.ask(self.args.question)
             threshold = service.threshold
         note = GATE_NOTE if result.insufficient_reason == "retrieval_gate" else None
-        self.emit({**result_to_dict(result, "A", threshold), "project": library.paths.project_id, "note": note},
-                  render_text(result, "A", threshold) + (f"Note: {note}\n" if note else ""))
+        checks = answer_checks(result)
+        self.emit({**result_to_dict(result, "A", threshold), "project": library.paths.project_id, "note": note, **checks},
+                  render_text(result, "A", threshold, answer_notices(checks, len(result.retrieved)))
+                  + (f"Note: {note}\n" if note else ""))
         return 0
 
 

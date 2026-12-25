@@ -105,6 +105,8 @@ class AnswerResult:
     prompt_version: str
     duplicates_dropped: int = 0  # over-fetched hits dropped as same-content duplicates (RAG-002 addendum 1)
     gate_score: float | None = None  # the retrieval-gate input: dense top-1 cosine (ADR-0007 D6); None = retrieved[0].score
+    dropped_passages: tuple[RetrievedChunk, ...] = ()  # lowest ranks left out to fit the context; not in `retrieved`
+    answer_cut: bool = False  # the model stopped at the output limit: the answer is incomplete
 
 
 @dataclass(frozen=True)

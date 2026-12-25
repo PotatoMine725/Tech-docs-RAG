@@ -118,7 +118,10 @@ needs an ADR (D1) amending ADR-0002/0003 before U3. Clicking a citation opens th
 Suggested order: U0 → U1 → U2 → U2a → U2b → U4 → U3 → U7 → U5 → U6. U4 before U3 gets a usable app sooner
 (heading citations already work; `position` is added in U2).
 
-### 7.1 Proposed follow-ups from the gate check (2026-12-22, nothing built)
+### 7.1 Proposed follow-ups from the gate check (2026-12-22)
+
+State 2026-12-25: the two U2 rows are built and tested offline; the server measurements and the reserve decision are open
+([report](../reports/2026-12-25-upload-context-budget.md)). The other rows are not built.
 
 Source: [`docs/reports/2026-12-22-upload-gate-check.md`](../reports/2026-12-22-upload-gate-check.md). Decision: upload projects
 keep the 0.5417 gate, at a known cost (4 of 13 answerable questions refused). A2, U5 and U6 below are question ids of that report.
