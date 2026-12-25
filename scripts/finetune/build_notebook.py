@@ -26,7 +26,7 @@ Mục đích: dạy Gemma **không bỏ sót ý** khi câu hỏi có nhiều ph�
 - Hết VRAM thì Runtime → Restart session rồi chạy lại. Không cần API key hay token."""
 
 CONFIG = '''# 1. Cấu hình
-DRIVE_DIR = "/content/drive/MyDrive/rag-finetune/pilot-2"  # nơi lưu dữ liệu, checkpoint, GGUF (cần khoảng 5 GB)
+DRIVE_DIR = "/content/drive/MyDrive/rag-finetune/pilot-2"  # nơi lưu dữ liệu, checkpoint, GGUF (cần dưới 1 GB)
 
 STUDENT = "unsloth/gemma-4-E2B-it"
 TEACHER = "unsloth/gemma-4-E4B-it"   # Apache 2.0, vừa T4 ở 4-bit
@@ -341,22 +341,32 @@ for name, ok in gates.items():
     print("ĐẠT     " if ok else "KHÔNG ĐẠT", name)
 print("Gửi lại summary.json và val_replies.jsonl trong", OUT)'''
 
-EXPORT = '''# 8. Xuất GGUF Q4_K_M với cùng imatrix như GGUF gốc của Unsloth mà app đang dùng, để so sánh công bằng.
-# Chỉ có ích khi Q1-Q4 đều ĐẠT.
+EXPORT = '''# 8. Xuất riêng adapter thành GGUF. llama-server nạp nó bằng --lora cùng GGUF gốc mà app đang dùng.
+# Không gộp vào model: bước gộp rồi chuyển đổi cần nhiều RAM hơn Colab miễn phí có (pilot 1 bị dừng ở đó).
 assert all(gates.values()), "Q1-Q4 chưa đạt hết nên không xuất GGUF. Gửi kết quả bước 7 cho Claude."
+import shutil
+from huggingface_hub import hf_hub_download
+from unsloth.save import install_llama_cpp
+install_llama_cpp()  # bản dựng sẵn, có llama-server
 model, processor = load(str(OUT / "adapter"))
-model.save_pretrained_gguf("/content/export", processor, quantization_method="q4_k_m", imatrix_file=True)
-found = [p for p in Path("/content").rglob("*.gguf") if "q4_k_m" in p.name.lower() and "mmproj" not in p.name.lower()]
+model.save_pretrained_gguf("/content/export", processor, quantization_method="f16", save_method="lora")
+del model
+loaded.clear()
+gc.collect()
+torch.cuda.empty_cache()
+found = list(Path("/content/export").glob("*lora*.gguf"))
 assert len(found) == 1, found
-GGUF = found[0]
-print(GGUF, f"{GGUF.stat().st_size:,} byte (bản gốc: 3,106,738,272)")'''
+ADAPTER = OUT / "gemma-4-e2b-rag-pilot-2-lora-f16.gguf"
+shutil.copy(found[0], ADAPTER)
+BASE = Path(hf_hub_download("unsloth/gemma-4-E2B-it-GGUF", "gemma-4-E2B-it-Q4_K_M.gguf", local_dir="/content/base"))  # 3,1 GB, chỉ nằm trên máy Colab
+print(ADAPTER, f"{ADAPTER.stat().st_size / 1e6:.0f} MB")'''
 
-SERVE = '''# 8b. Chạy GGUF bằng llama-server như app, so chat template và thử 4 câu
+SERVE = '''# 8b. Chạy GGUF gốc + adapter bằng llama-server như app, so chat template và thử 4 câu
 import time, urllib.request
 servers = [p for root in ("/content", "/root/.unsloth") if Path(root).exists() for p in Path(root).rglob("llama-server") if p.is_file()]
-assert servers, "Không thấy llama-server; chép GGUF về máy rồi kiểm tra bước này ở đó."
+assert servers, "Không thấy llama-server; chép adapter về máy rồi kiểm tra bước này ở đó."
 log = open("/content/llama-server.log", "w")
-server = subprocess.Popen([str(servers[0]), "-m", str(GGUF), "-c", "4096", "--parallel", "1", "--jinja", "--seed", "42",
+server = subprocess.Popen([str(servers[0]), "-m", str(BASE), "--lora", str(ADAPTER), "-c", "4096", "--parallel", "1", "--jinja", "--seed", "42",
                            "--port", "8080", "--cache-ram", "0"], stdout=log, stderr=log)
 
 def call(path, body=None):
@@ -385,14 +395,12 @@ finally:
 for s, r in zip(gguf_samples, gguf_replies):
     print("=" * 100, f"\\nQ: {s['question']}\\nGGUF: {r}\\nTrước export: {after[s['id']]}")'''
 
-SUMMARY = '''# 9. Tổng kết và chép GGUF sang Drive
-import shutil
-shutil.copy(GGUF, OUT / "gemma-4-e2b-rag-pilot-2-Q4_K_M.gguf")
+SUMMARY = '''# 9. Tổng kết
 gates.update({
     "P1 chat template của GGUF khớp lúc train": template_ok,
     "P2 GGUF trả lời đúng định dạng trên 4 câu": not any(
         D.format_metrics(gguf_samples, gguf_replies)[k] for k in ("answers_without_valid_marker", "wrong_language")),
-    "P3 kích thước GGUF lệch dưới 5% so với bản gốc": abs(GGUF.stat().st_size / 3_106_738_272 - 1) < 0.05,
+    "P3 GGUF gốc cùng kích thước với file app đang dùng": BASE.stat().st_size == 3_106_738_272,
 })
 save_summary(gguf_replies=gguf_replies)
 for name, ok in gates.items():

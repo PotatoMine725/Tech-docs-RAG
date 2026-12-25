@@ -41,7 +41,8 @@ an evaluation question):
 
 Run on a T4 on 2026-12-25 with 132 samples (119 train, 13 validation). The teacher wrote every answer itself.
 
-- Training took under 10 minutes, peak VRAM 12.5 GB, validation loss 0.850 → 0.439. The GGUF checks were not finished.
+- Training took under 10 minutes, peak VRAM 12.5 GB, validation loss 0.850 → 0.439. Merging the
+  adapter and converting to GGUF was killed: free Colab has too little RAM for it.
 - On the 11 answerable validation cases, answers shrank from 176 to 83 words on average, and at least 7 lost facts that
   the untrained model had stated (read by Claude, not blind). **The adapter must not be used.**
 - Cause: the teacher prompt asked for at most 120 words and 2–4 facts, so the model learned to be brief. Validation loss
@@ -59,7 +60,7 @@ is saved to Drive and continues after a disconnect.
 | 5. Targets | The teacher checks every fact. Incomplete answer: the teacher completes it, it may not get shorter, and it is checked again. Complete answer: kept word for word. Refusal: the student's own, if correct |
 | 6. Training | QLoRA r=16, lr 1e-4, 2 epochs, float32 (Gemma 4 does not work in float16 and a T4 has no bf16), loss on the reply only. As many kept answers as completed ones, so the model does not learn to add text everywhere |
 | 7. Measure | The same teacher prompt counts the facts before and after on held-out documents (20%), including cases the student already answers fully |
-| 8. Export | Q4_K_M with Unsloth's imatrix, only if Q1–Q4 pass |
+| 8. Export | Only if Q1–Q4 pass: the adapter alone as a GGUF. `llama-server --lora` loads it with the unchanged base GGUF that the app uses, so nothing is merged or quantised again |
 
 Gemini is not the teacher: its API terms forbid developing competing models with it.
 
@@ -69,7 +70,7 @@ Gemini is not the teacher: its API terms forbid developing competing models with
 - Q3: no more false refusals, and no more answers where a refusal is right.
 - Q4: no more answers without a marker, with an uncited sentence, or in the wrong language.
 - P1–P3 after export: the chat prompt of `llama-server` equals the training prompt, 4 replies have the right format, and
-  the file size is within 5% of the current GGUF.
+  the base GGUF has the same size as the app's file.
 
 **Limits:** about 45 validation cases, and the grader is the model that wrote the targets. A pass means "worth a full run",
 not "better than the current model". The notebook stops if fewer than 20 completed answers remain for training.
@@ -80,8 +81,8 @@ not "better than the current model". The notebook stops if fewer than 20 complet
    (corpus-2 text exists only there). Any hit is removed.
 2. **Full data:** 1,000–3,000 samples (an estimate). Add technical text with code, and questions that the passages answer
    only in part. The pilot has neither.
-3. **Runs:** three arms with the same retrieval, `answer_v3` and judge: the current GGUF, the untrained model exported
-   through the same Colab path, and the fine-tuned model. The second arm separates the effect of export from training.
+3. **Runs:** two arms with the same retrieval, `answer_v3` and judge: the current GGUF, and the same file with the adapter.
+   The base file is identical, so a difference comes from the adapter. RAM and speed are measured again with `--lora`.
 4. **Development set:** dev-v3 has 23 answerable cases, too few to show a gain in completeness. New development questions are
    needed before the full run.
 5. **Rule (thresholds are fixed in a separate pre-registration before any run):**
@@ -100,7 +101,7 @@ not "better than the current model". The notebook stops if fewer than 20 complet
 | Teacher errors taught to the student | Quotes checked by code, answers checked again after completion, and the owner reads samples before training |
 | The model learns to add unasked text | Complete answers are kept as they are; answer length is reported before and after |
 | "Insufficient" sample whose passages do hold the answer | The teacher must answer NO to "can these passages answer it?" |
-| Export runs out of Colab RAM | The adapter is on Drive first; export can be repeated in a fresh session |
+| Export runs out of Colab RAM (happened in pilot 1) | The adapter is exported without merging. Checked with a tiny random Gemma 4: `llama-server --lora` gives the same probabilities as PEFT |
 | Free Colab gives no GPU or disconnects | Every stage saves to Drive as it goes, and training resumes from the last 5th step |
 
 ## 6. Decisions required later
