@@ -18,9 +18,21 @@ GOLDS = [data.Passage("Lake", "Lake > Origin", "The lake formed in 1911 after a 
 OTHERS = [data.Passage("Lake", f"Lake > Other {n}", f"Unrelated fact {n}.") for n in range(5)]
 
 
-def _reply(**changes) -> dict:
-    return {"question": "How did the lake form and how deep is it?", "points": ["landslide", "505 m"],
-            "answer": "The lake formed in 1911 after a landslide [1]. It is 505 metres deep [2].", **changes}
+FACTS = [{"fact": "It formed in 1911 after a landslide.", "quote": "formed in 1911 after a landslide"},
+         {"fact": "It is 505 metres deep.", "quote": "is 505 metres deep"}]
+ANSWER = "The lake formed in 1911 after a landslide [1]. It is 505 metres deep [2]."
+
+
+def _question(**changes) -> dict:
+    return {"question": "How did the lake form and how deep is it?", "facts": FACTS, **changes}
+
+
+def _case(kind="answerable", seed=0, **changes) -> dict:
+    return data.make_case(7, _question(**changes), "en", "en", GOLDS, OTHERS, kind, random.Random(seed))
+
+
+def _unshuffled() -> dict:
+    return {**_case(), "passages": [vars(p) for p in [*GOLDS, *OTHERS[:3]]]}
 
 
 def _hit(passage: data.Passage, rank: int) -> RetrievedChunk:
@@ -54,22 +66,52 @@ def test_split_article_keeps_sections_and_size_limits():
     assert all(data.MIN_PASSAGE_CHARS <= len(p.body) <= data.MAX_PASSAGE_CHARS for p in passages)
 
 
-def test_good_teacher_reply_passes():
-    assert data.parse_teacher("```json\n" + json.dumps(_reply()) + "\n```") == _reply()
-    assert data.answer_problems(_reply(), GOLDS, "en") == []
+@pytest.mark.parametrize(("text", "ok"), [
+    ("Photosynthesis is a process used by plants.", True), ("Hai đường thẳng song song không cắt nhau.", True),
+    ("John Doe (born 1970) is a footballer.", False), ("Nguyễn Văn A (sinh ngày 1 tháng 1) là ca sĩ.", False),
+])
+def test_study_topics(text, ok):
+    assert data.is_study_topic(text) is ok
+
+
+def test_good_question_passes():
+    assert data.parse_question("```json\n" + json.dumps(_question()) + "\n```") == _question()
+    assert data.question_problems(_question(), GOLDS, "en") == []
 
 
 @pytest.mark.parametrize(("changes", "problem"), [
-    ({"points": ["one"]}, "points"),
+    ({"facts": FACTS[:1]}, "facts"),
+    ({"facts": [FACTS[0], FACTS[0]]}, "passage_not_used"),
+    ({"facts": [FACTS[0], {**FACTS[1], "quote": "is 999 metres deep"}]}, "quote_not_in_passages"),
     ({"question": "Hồ hình thành như thế nào và sâu bao nhiêu mét?"}, "language"),
     ({"question": "What does the passage say about the lake?"}, "question_mentions_context"),
-    ({"answer": "The lake formed after a landslide [1]."}, "markers"),
-    ({"answer": "The lake formed in 1911 after a landslide. It is 505 metres deep [1][2]."}, "uncited_sentence"),
-    ({"answer": "The lake formed in 1912 after a landslide [1]. It is 505 metres deep [2]."}, "number_not_in_passages"),
-    ({"answer": "[[INSUFFICIENT]] The lake is 505 metres deep [1][2]."}, "sentinel"),
 ])
-def test_bad_teacher_reply_is_dropped(changes, problem):
-    assert problem in data.answer_problems(_reply(**changes), GOLDS, "en")
+def test_bad_question_is_dropped(changes, problem):
+    assert problem in data.question_problems(_question(**changes), GOLDS, "en")
+
+
+@pytest.mark.parametrize(("answer", "problem"), [
+    ("The lake formed after a landslide.", "markers"),
+    ("The lake formed after a landslide [6].", "markers"),
+    ("The lake formed in 1911 after a landslide. It is 505 metres deep [1][2].", "uncited_sentence"),
+    ("The lake formed in 1912 after a landslide [1].", "number_not_in_passages"),
+    ("[[INSUFFICIENT]] The lake is 505 metres deep [1][2].", "sentinel"),
+    ("The lake is deep [2]. " * 41, "too_long"),
+])
+def test_bad_answer_is_no_target(answer, problem):
+    assert problem in data.answer_problems(answer, _unshuffled())
+
+
+def test_a_revision_may_not_drop_text():
+    assert data.revision_problems(ANSWER, "The lake formed in 1911 after a landslide [1].", _unshuffled()) == []
+    assert data.revision_problems(ANSWER, ANSWER * 2, _unshuffled()) == ["shorter_than_draft"]
+
+
+def test_revise_prompt_names_the_missing_fact_and_its_passage():
+    case = _case()
+    prompt = data.revise_prompt(case, "Draft text.", case["points"][1:])
+    assert f"- It is 505 metres deep. [{case['points'][1]['passage']}]" in prompt
+    assert "- It formed in 1911" not in prompt
 
 
 @pytest.mark.parametrize(("note", "ok"), [
@@ -80,31 +122,40 @@ def test_refusal_note(note, ok):
     assert data.note_ok(note, "en") is ok
 
 
-def test_teacher_json_without_a_missing_field_is_usable():
-    """The real E4B reply shape of the first T4 run: fenced JSON with an empty "missing"."""
-    reply = data.parse_teacher("```json\n" + json.dumps({**_reply(), "missing": ""}) + "\n```")
-    assert data.answer_problems(reply, GOLDS, "en") == []
-
-
-@pytest.mark.parametrize("text", ["no json", "{broken", '{"question": "q"}', '{"points": [], "question": 1}'])
+@pytest.mark.parametrize("text", [
+    "no json", "{broken", '{"question": "q"}', '{"question": 1, "facts": []}', '{"question": "q", "facts": [{"fact": "f"}]}'])
 def test_unusable_teacher_text(text):
-    assert data.parse_teacher(text) is None
+    assert data.parse_question(text) is None
+
+
+@pytest.mark.parametrize(("text", "verdict"), [("YES", True), ("**No**.", False), ("maybe", None)])
+def test_verdict(text, verdict):
+    assert data.parse_verdict(text) is verdict
 
 
 @pytest.mark.parametrize("seed", range(5))
-def test_answerable_markers_follow_the_shuffled_passages(seed):
-    sample = data.answerable_sample(TEMPLATE, _reply(), "en", GOLDS, OTHERS, random.Random(seed))
-    first, second = data._MARKER.findall(sample["completion"])
-    assert f"[{first}] Lake — Lake > Origin\n" in sample["prompt"]
-    assert f"[{second}] Lake — Lake > Depth\n" in sample["prompt"]
-    assert sample["n_passages"] == data.TOP_K
+def test_points_follow_the_shuffled_passages(seed):
+    case = _case(seed=seed)
+    prompt = data.case_prompt(TEMPLATE, case)
+    first, second = (point["passage"] for point in case["points"])
+    assert f"[{first}] Lake — Lake > Origin\n" in prompt
+    assert f"[{second}] Lake — Lake > Depth\n" in prompt
+    assert case["n_passages"] == data.TOP_K
+    assert json.loads(json.dumps(case)) == case  # stored on Drive between the stages
 
 
-def test_insufficient_sample_is_a_refusal_for_the_app_and_hides_the_golds():
-    sample = data.insufficient_sample(TEMPLATE, _reply(), NOTE, "en", OTHERS, "Lake")
+def test_refusal_sample_is_a_refusal_for_the_app_and_hides_the_golds():
+    sample = data.make_sample(TEMPLATE, _case("insufficient"), f"{data.SENTINEL}\n{NOTE}", "refusal")
     assert "landslide" not in sample["prompt"]
     assert parse_answer_text(sample["completion"]) == {
         "insufficient": True, "answer": "", "cited_passages": [], "missing_information": NOTE}
+
+
+def test_coverage_counts_facts_and_cases():
+    cases = [{**_case(), "id": 1}, {**_case(), "id": 2}, {**_case("insufficient"), "id": 3}]
+    before, after = {1: [True, False], 2: [True, True]}, {1: [True, True], 2: [False, True]}
+    assert data.coverage(cases, before, after) == {
+        "cases": 2, "facts": 4, "facts_before": 3, "facts_after": 3, "cases_better": 1, "cases_worse": 1}
 
 
 def test_split_by_document_shares_no_document():
@@ -126,9 +177,8 @@ def test_format_metrics():
 
 
 def test_leakage_ignores_the_prompt_template():
-    clean = data.answerable_sample(TEMPLATE, _reply(), "en", GOLDS, OTHERS, random.Random(0))
-    leaked = data.answerable_sample(TEMPLATE, _reply(question="one two three four five six seven eight nine ten?"),
-                                    "en", GOLDS, OTHERS, random.Random(0))
+    clean = data.make_sample(TEMPLATE, _case(), ANSWER, "kept")
+    leaked = data.make_sample(TEMPLATE, _case(question="one two three four five six seven eight nine ten?"), ANSWER, "kept")
     references = {"q": "Zero one two three four five six seven eight nine ten.", "template copy": TEMPLATE}
     assert data.leaking_samples([clean, leaked], references, TEMPLATE) == [(1, "q")]
 

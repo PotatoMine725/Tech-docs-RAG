@@ -4,12 +4,14 @@ Standard library only: `build_notebook.py` copies this file unchanged into the C
 not installed. `render_prompt` must give the same text as the app's `build_prompt`; tests/unit/test_finetune_sft_data.py
 checks it.
 
-How one sample is made:
+How the samples are made (pilot 2; pilot 1 let the teacher write short answers, and the model learned to drop facts):
 1. `split_article` cuts an article into passages the size of the app's chunks.
-2. The teacher model sees only the 1-2 "gold" passages and writes a question, its answer points and a full answer.
-3. `answer_problems` drops answers that break the answer_v3 rules (markers, language, length, invented numbers).
-4. `answerable_sample` hides the gold passages among distractors and renumbers the markers. `insufficient_sample` leaves
-   them out, so the right reply is the `[[INSUFFICIENT]]` refusal.
+2. The teacher sees only the 1-2 "gold" passages and writes a multi-part question and its checklist of facts, each with a
+   quote that must be found in the passage (`question_problems`).
+3. `make_case` hides the golds among distractors. The untrained student answers with the app's prompt.
+4. The teacher checks each fact. An answer that misses facts is completed, not rewritten ("fixed"). A complete answer
+   is kept as it is ("kept"), so the model is only pushed where it is wrong.
+5. Refusal cases leave the golds out, so the right reply is the `[[INSUFFICIENT]]` refusal.
 
 Leakage check against the frozen questions and corpus 1 (run it on the repo before any training that will be evaluated):
 
@@ -42,6 +44,11 @@ _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _VI_LETTER = re.compile("[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]", re.IGNORECASE)
 _MENTIONS_CONTEXT = re.compile(
     r"\b(passages?|the (?:text|context|article|excerpt)|đoạn văn|đoạn trích|văn bản trên|ngữ cảnh|bài viết)\b",
+    re.IGNORECASE)
+# Pilot 1 was full of biographies and discographies; the app is for study material.
+_NOT_STUDY = re.compile(
+    r"\b(born|footballer|politician|actor|actress|singer|album|song by|film|television series|season|village|"
+    r"sinh ngày|sinh năm|cầu thủ|ca sĩ|diễn viên|chính khách|bài hát|bộ phim|phim truyền hình|mùa giải|xã thuộc|làng)\b",
     re.IGNORECASE)
 _SKIPPED_SECTIONS = {
     "see also", "references", "external links", "further reading", "notes", "bibliography", "sources", "gallery",
@@ -95,45 +102,79 @@ def split_article(title: str, text: str) -> list[Passage]:
     return passages
 
 
+def is_study_topic(text: str) -> bool:
+    """False for people, music, film, sports and villages, judged by the first 300 characters of the article."""
+    return not _NOT_STUDY.search(text[:300])
+
+
 # --- teacher ------------------------------------------------------------------------------------------------------
 
-def teacher_prompt(golds: list[Passage], question_language: str) -> str:
-    language = LANGUAGE_NAMES[question_language]
-    return f"""You write training data for a study assistant that answers only from given passages.
+def question_prompt(golds: list[Passage], language: str) -> str:
+    """Asks for a multi-part question with its checklist. Every fact carries a quote, so it can be checked without a model."""
+    name = LANGUAGE_NAMES[language]
+    both = " Use every passage." if len(golds) > 1 else ""
+    return f"""You write exam questions for a study assistant that answers only from given passages.
 
 PASSAGES:
 {render_passages(golds)}
 
-Write ONE question a student could ask, answerable from these passages alone, and its complete answer.
-- The question needs 2 to 4 separate facts (for example: what and why, a list, a comparison, a cause and its effect){", using every passage" if len(golds) > 1 else ""}. It must make sense to someone who cannot see the passages: name the subject, and never say "the passage" or "the text".
-- The answer states EVERY fact the question asks for and nothing else, uses only the passages, and is at most 120 words of plain text.
-- Every sentence of the answer ends with the number of its passage, like this: "Water boils at a lower temperature at altitude [1]."
-- Write question, points and answer in {language}, whatever the language of the passages.
+Write ONE question with 2 or 3 clearly separate parts (for example: what it is AND when it does not apply; the cause AND the fix; how A differs from B AND why).{both}
+- Every part must be answerable from these passages.
+- It must make sense to someone who cannot see the passages: name the subject, and never say "the passage" or "the text".
+- Do not ask for everything about a topic ("tell me about", "what are the main events").
+- "facts" lists exactly the facts a complete answer must state, one or two per part, 2 to 4 in total. Each has a "quote": 5 to 25 consecutive words copied exactly from a passage.
+- Write the question and the facts in {name}. Quotes stay in the language of the passage.
 
 Reply with one JSON object only:
-{{"question": "...", "points": ["fact 1", "fact 2"], "answer": "..."}}"""
+{{"question": "...", "facts": [{{"fact": "...", "quote": "..."}}]}}"""
+
+
+def answerable_prompt(question: str, passages: list[Passage]) -> str:
+    """For a refusal case: can the passages answer the question at all?"""
+    return (f"PASSAGES:\n{render_passages(passages)}\n\nQUESTION: {question}\n\nDo the PASSAGES contain the information "
+            "needed to answer the QUESTION, fully or partly?\nReply with one word: YES or NO.")
+
+
+def fact_prompt(question: str, answer: str, fact: str) -> str:
+    return (f"QUESTION: {question}\n\nANSWER:\n{answer}\n\nFACT: {fact}\n\nDoes the ANSWER state this FACT completely, in "
+            "any wording or language? If a part of the FACT is missing or different, reply NO.\nReply with one word: YES or NO.")
+
+
+def support_prompt(answer: str, passages: list[Passage]) -> str:
+    return (f"PASSAGES:\n{render_passages(passages)}\n\nANSWER:\n{answer}\n\nIs every statement of the ANSWER supported by "
+            "the PASSAGES? If even one statement is not, reply NO.\nReply with one word: YES or NO.")
+
+
+def revise_prompt(case: dict, draft: str, missing: list[dict]) -> str:
+    name = LANGUAGE_NAMES[case["language"]]
+    facts = "\n".join(f"- {point['fact']} [{point['passage']}]" for point in missing)
+    return f"""PASSAGES:
+{render_passages(case_passages(case))}
+
+QUESTION: {case['question']}
+
+DRAFT ANSWER:
+{draft}
+
+The DRAFT does not state these facts, which the QUESTION asks for (with their passage number):
+{facts}
+
+Rewrite the DRAFT so that it also states them.
+- Keep every correct statement of the DRAFT, in the same words where possible. Remove only what the PASSAGES do not support.
+- Every sentence ends with its passage number, such as [1] or [2][3].
+- Plain text in {name}, at most {MAX_ANSWER_WORDS} words. No headings, no comments about the draft.
+Reply with the new answer only."""
 
 
 def note_prompt(question: str, language: str) -> str:
-    """For a refusal sample: the line after the sentinel. A separate call, because the teacher left a "missing" field in
-    its JSON empty (first T4 run, 2026-12-25: 1218 of about 1230 replies)."""
+    """For a refusal sample: the line after the sentinel."""
     return (f"A student asked a question, but the documents do not contain the answer.\n\nQUESTION: {question}\n\n"
             f"Write one sentence in {LANGUAGE_NAMES[language]} telling the student which information the documents lack. "
             "Do not answer the question. Reply with that sentence only.")
 
 
-def verifier_prompt(question: str, passages: list[Passage], answer: str | None) -> str:
-    """With an answer: is it fully supported and complete? Without: can the passages answer the question at all?"""
-    if answer is None:
-        task = "Do the PASSAGES contain the information needed to answer the QUESTION, fully or partly?"
-    else:
-        task = (f"ANSWER:\n{answer}\n\nIs every statement of the ANSWER supported by the passage it cites, AND does the "
-                "ANSWER cover everything the QUESTION asks for?")
-    return f"PASSAGES:\n{render_passages(passages)}\n\nQUESTION: {question}\n\n{task}\nReply with one word: YES or NO."
-
-
-def parse_teacher(text: str) -> dict | None:
-    """The teacher's JSON object, or None when it is missing, malformed or incomplete."""
+def parse_question(text: str) -> dict | None:
+    """{"question", "facts": [{"fact", "quote"}]}, or None when the reply is missing, malformed or incomplete."""
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end < start:
         return None
@@ -141,13 +182,17 @@ def parse_teacher(text: str) -> dict | None:
         data = json.loads(text[start:end + 1])
     except json.JSONDecodeError:
         return None
-    if not isinstance(data, dict) or not isinstance(data.get("points"), list):
+    if not isinstance(data, dict) or not isinstance(data.get("question"), str) or not data["question"].strip():
         return None
-    for key in ("question", "answer"):
-        if not isinstance(data.get(key), str) or not data[key].strip():
+    facts = data.get("facts")
+    if not isinstance(facts, list) or not facts:
+        return None
+    for fact in facts:
+        if not isinstance(fact, dict) or not all(isinstance(fact.get(k), str) and fact[k].strip() for k in ("fact", "quote")):
             return None
-        data[key] = unicodedata.normalize("NFC", data[key]).strip()
-    return data
+    clean = lambda value: unicodedata.normalize("NFC", value).strip()
+    return {"question": clean(data["question"]),
+            "facts": [{"fact": clean(f["fact"]), "quote": clean(f["quote"])} for f in facts]}
 
 
 def parse_verdict(text: str) -> bool | None:
@@ -180,27 +225,59 @@ def _numbers(text: str) -> set[str]:
     return {re.sub(r"[.,]", "", n) for n in _NUMBER.findall(_MARKER.sub(" ", text))}
 
 
-def answer_problems(data: dict, golds: list[Passage], question_language: str) -> list[str]:
-    """Why a teacher reply must be dropped; empty when it can be used."""
-    question, answer = data["question"], data["answer"]
+def _plain(text: str) -> str:
+    return " ".join(_WORD.findall(unicodedata.normalize("NFC", text).lower()))
+
+
+def quote_source(quote: str, golds: list[Passage]) -> int | None:
+    """Index of the gold passage that holds the quote (case and punctuation ignored)."""
+    wanted = _plain(quote)
+    return next((i for i, gold in enumerate(golds) if len(wanted.split()) >= 4 and wanted in _plain(gold.body)), None)
+
+
+def question_problems(data: dict, golds: list[Passage], language: str) -> list[str]:
+    """Why a question must be dropped; empty when it can be used."""
+    problems = []
+    sources = [quote_source(fact["quote"], golds) for fact in data["facts"]]
+    if not 2 <= len(sources) <= 4:
+        problems.append("facts")
+    if None in sources:
+        problems.append("quote_not_in_passages")
+    elif set(sources) != set(range(len(golds))):
+        problems.append("passage_not_used")
+    if language_of(data["question"]) != language or language_of(" ".join(f["fact"] for f in data["facts"])) != language:
+        problems.append("language")
+    if _MENTIONS_CONTEXT.search(data["question"]):
+        problems.append("question_mentions_context")
+    return problems
+
+
+def answer_problems(answer: str, case: dict) -> list[str]:
+    """Why an answer must not become a training target: the answer_v3 rules that need no model."""
     markers = {int(n) for n in _MARKER.findall(answer)}
     problems = []
-    if not 2 <= len(data["points"]) <= 5:
-        problems.append("points")
-    if any(language_of(data[key]) != question_language for key in ("question", "answer")):
-        problems.append("language")
-    if _MENTIONS_CONTEXT.search(question):
-        problems.append("question_mentions_context")
     if SENTINEL in answer:
         problems.append("sentinel")
-    if markers != set(range(1, len(golds) + 1)):
+    if not markers or not markers <= set(range(1, len(case["passages"]) + 1)):
         problems.append("markers")
+    if answer.lstrip().startswith("["):
+        problems.append("leading_marker")
     if uncited_sentences(answer):
         problems.append("uncited_sentence")
+    if language_of(answer) != case["language"]:
+        problems.append("language")
     if len(answer.split()) > MAX_ANSWER_WORDS:
         problems.append("too_long")
-    if _numbers(answer) - _numbers(render_passages(golds)):
+    if _numbers(answer) - _numbers(render_passages(case_passages(case))):
         problems.append("number_not_in_passages")
+    return problems
+
+
+def revision_problems(revised: str, draft: str, case: dict) -> list[str]:
+    """Pilot 1 taught the model to drop facts, so a revision may not be shorter than its draft (10% slack)."""
+    problems = answer_problems(revised, case)
+    if len(revised.split()) < 0.9 * len(draft.split()):
+        problems.append("shorter_than_draft")
     return problems
 
 
@@ -210,33 +287,49 @@ def note_ok(note: str, language: str) -> bool:
             and language_of(note) == language)
 
 
-# --- samples ------------------------------------------------------------------------------------------------------
+# --- cases and samples ----------------------------------------------------------------------------------------------
 
-def _sample(kind: str, template: str, data: dict, language: str, passages: list[Passage], completion: str) -> dict:
+def case_passages(case: dict) -> list[Passage]:
+    return [Passage(**passage) for passage in case["passages"]]
+
+
+def make_case(number: int, data: dict, language: str, passage_language: str, golds: list[Passage],
+              distractors: list[Passage], kind: str, rng: random.Random) -> dict:
+    """One question with the passages the student sees. "answerable": the golds at random ranks among the distractors.
+    "insufficient": distractors only."""
+    golds_shown = golds if kind == "answerable" else []
+    passages = [*golds_shown, *distractors[:TOP_K - len(golds_shown)]]
+    order = list(range(len(passages)))
+    rng.shuffle(order)
+    points = [{"fact": f["fact"], "passage": order.index(quote_source(f["quote"], golds)) + 1} for f in data["facts"]
+              ] if golds_shown else []
     return {
-        "kind": kind, "language": language, "document": passages[0].document_name if passages else "",
-        "question": data["question"], "n_passages": len(passages),
-        "prompt": render_prompt(template, data["question"], language, passages), "completion": completion,
+        "id": number, "kind": kind, "language": language, "passage_language": passage_language,
+        "document": golds[0].document_name, "question": data["question"], "points": points,
+        "passages": [vars(passages[i]) for i in order], "n_passages": len(passages),
     }
 
 
-def answerable_sample(template: str, data: dict, language: str, golds: list[Passage], distractors: list[Passage],
-                      rng: random.Random) -> dict:
-    """The golds at random ranks among the distractors, with the answer's markers renumbered to those ranks."""
-    passages = [*golds, *distractors[:TOP_K - len(golds)]]
-    order = list(range(len(passages)))
-    rng.shuffle(order)
-    rank = {original + 1: position + 1 for position, original in enumerate(order)}
-    completion = _MARKER.sub(lambda m: f"[{rank[int(m.group(1))]}]", data["answer"])
-    sample = _sample("answerable", template, data, language, [passages[i] for i in order], completion)
-    return {**sample, "document": golds[0].document_name}
+def case_prompt(template: str, case: dict) -> str:
+    return render_prompt(template, case["question"], case["language"], case_passages(case))
 
 
-def insufficient_sample(template: str, data: dict, note: str, language: str, distractors: list[Passage],
-                        document: str) -> dict:
-    completion = f"{SENTINEL}\n{note}"
-    sample = _sample("insufficient", template, data, language, distractors[:TOP_K], completion)
-    return {**sample, "document": document}
+def make_sample(template: str, case: dict, completion: str, origin: str) -> dict:
+    """`origin`: "fixed" (the student's answer missed facts), "kept" (its own complete answer) or "refusal"."""
+    return {"id": case["id"], "origin": origin, "kind": case["kind"], "language": case["language"],
+            "passage_language": case["passage_language"], "document": case["document"], "question": case["question"],
+            "n_passages": case["n_passages"], "prompt": case_prompt(template, case), "completion": completion}
+
+
+def coverage(cases: list[dict], before: dict, after: dict) -> dict:
+    """Facts stated before and after training, over answerable cases. `before` / `after`: {case id: [True, False, ...]}."""
+    answerable = [case for case in cases if case["kind"] == "answerable"]
+    pairs = [(sum(before[case["id"]]), sum(after[case["id"]])) for case in answerable]
+    return {
+        "cases": len(pairs), "facts": sum(len(case["points"]) for case in answerable),
+        "facts_before": sum(b for b, _ in pairs), "facts_after": sum(a for _, a in pairs),
+        "cases_better": sum(1 for b, a in pairs if a > b), "cases_worse": sum(1 for b, a in pairs if a < b),
+    }
 
 
 def split_by_document(samples: list[dict], val_share: float, seed: int) -> tuple[list[dict], list[dict]]:
