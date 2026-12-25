@@ -48,8 +48,7 @@ OUT = Path(DRIVE_DIR)
 OUT.mkdir(parents=True, exist_ok=True)
 assert torch.cuda.is_available(), "Chưa có GPU: Runtime > Change runtime type > T4 GPU"
 print(torch.cuda.get_device_name(0), f"{torch.cuda.get_device_properties(0).total_memory / 2**30:.1f} GB")
-FP16 = not torch.cuda.is_bf16_supported(including_emulation=False)  # T4: True
-assert FP16, "Notebook này viết cho T4 (fp16). GPU khác cần chỉnh phần autocast."
+FP16 = False  # Gemma 4 bị NaN gradient với float16 và T4 không có bf16: Unsloth nạp model ở float32, train cũng vậy
 (OUT / "versions.txt").write_text(subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True,
                                                  text=True).stdout)'''
 
@@ -78,9 +77,23 @@ from unsloth import FastModel
 SAMPLES = OUT / "samples.jsonl"
 BATCH = 4
 samples = read_jsonl(SAMPLES) if SAMPLES.exists() else []
+first = len(samples)
 used = {s["document"] for s in samples}
 count = Counter((s["passage_language"], s["language"], s["kind"]) for s in samples)
 dropped = Counter()
+REJECTED = OUT / "rejected.jsonl"  # câu trả lời thô bị loại, để tìm nguyên nhân
+tried = 0
+
+def reject(problems, reply):
+    dropped.update(problems)
+    with REJECTED.open("a", encoding="utf-8") as file:
+        file.write(json.dumps({"problems": problems, "reply": reply}, ensure_ascii=False) + "\\n")
+
+def stop_if_too_many_rejected(made):
+    # Dừng sớm thay vì đốt hết giờ GPU khi dữ liệu hỏng hàng loạt.
+    if tried >= 40 and made < 0.2 * tried:
+        last = read_jsonl(REJECTED)[-1]
+        raise RuntimeError(f"Chỉ {made}/{tried} mẫu đạt: {dict(dropped)}. Mẫu bị loại gần nhất ({last['problems']}):\\n{last['reply'][:1500]}")
 
 def missing(pair):
     answerable, insufficient = TARGETS[pair]
@@ -117,14 +130,17 @@ if any(max(missing(pair)) > 0 for pair in TARGETS):
                 jobs.append((kind, golds, distractors))
             replies = T.generate(teacher, teacher_processor,
                                  [D.teacher_prompt(golds, question_language) for _, golds, _ in jobs], 700, BATCH)
+            tried += len(jobs)
             checked = []
             for (kind, golds, distractors), reply in zip(jobs, replies):
                 data = D.parse_teacher(reply)
                 problems = ["json"] if data is None else D.answer_problems(data, golds, question_language)
-                dropped.update(problems)
-                if not problems:
+                if problems:
+                    reject(problems, reply)
+                else:
                     checked.append((kind, golds, distractors, data))
             if not checked:
+                stop_if_too_many_rejected(len(samples) - first)
                 continue
             # Teacher chấm lại: đáp án có đủ và đúng nguồn không; mẫu từ chối có thật sự thiếu thông tin không.
             verdicts = T.generate(teacher, teacher_processor, [
@@ -133,7 +149,7 @@ if any(max(missing(pair)) > 0 for pair in TARGETS):
                 for kind, golds, distractors, data in checked], 5, BATCH)
             for (kind, golds, distractors, data), verdict in zip(checked, verdicts):
                 if D.parse_verdict(verdict) is not (kind == "answerable"):
-                    dropped["verifier_" + kind] += 1
+                    reject(["verifier_" + kind], json.dumps(data, ensure_ascii=False))
                     continue
                 if kind == "answerable":
                     sample = D.answerable_sample(TEMPLATE, data, question_language, golds, distractors, rng)
@@ -147,6 +163,7 @@ if any(max(missing(pair)) > 0 for pair in TARGETS):
                 samples.append(sample)
                 with SAMPLES.open("a", encoding="utf-8") as file:
                     file.write(json.dumps(sample, ensure_ascii=False) + "\\n")
+            stop_if_too_many_rejected(len(samples) - first)
             print(f"{len(samples)} mẫu, bị loại: {dict(dropped)}")
     del teacher, teacher_processor
     free_gpu()
@@ -183,7 +200,7 @@ val_prompts = [s["prompt"] for s in val_set]
 before = T.generate(model, processor, val_prompts, 512, 4)
 FastModel.for_training(model)
 own = T.encode(processor, {"prompt": val_prompts[0], "completion": before[0]})
-with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+with torch.no_grad():
     own_loss = T.reply_loss(model, own).item()
 print("loss trên chính câu trả lời của model:", round(own_loss, 3))
 # Lỗi use_cache=False của Gemma 4 E2B/E4B làm forward lúc train ra rác; khi đó loss này rất cao.

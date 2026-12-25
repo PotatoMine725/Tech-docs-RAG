@@ -8,7 +8,7 @@ A plain loop instead of TRL's SFTTrainer, for three reasons:
   used and only the reply (with its end-of-turn token) is learned;
 - logits are computed for the reply tokens only (`logits_to_keep`): a full 2,500 x 262,144 logits matrix would not fit
   next to the model on a 16 GB T4;
-- a T4 has no bf16, so fp16 overflow is likely enough to need an explicit stop.
+- the loop stops on a non-finite loss or gradient. Gemma 4 trains in float32 on a T4 (no bf16, and float16 overflows).
 """
 from __future__ import annotations
 
