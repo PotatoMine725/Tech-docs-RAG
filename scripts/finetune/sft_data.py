@@ -108,11 +108,18 @@ Write ONE question a student could ask, answerable from these passages alone, an
 - The question needs 2 to 4 separate facts (for example: what and why, a list, a comparison, a cause and its effect){", using every passage" if len(golds) > 1 else ""}. It must make sense to someone who cannot see the passages: name the subject, and never say "the passage" or "the text".
 - The answer states EVERY fact the question asks for and nothing else, uses only the passages, and is at most 120 words of plain text.
 - Every sentence of the answer ends with the number of its passage, like this: "Water boils at a lower temperature at altitude [1]."
-- "missing" is one sentence for the case where the assistant did NOT get these passages: it says which information the documents lack, without revealing the answer.
-- Write question, answer and missing in {language}, whatever the language of the passages.
+- Write question, points and answer in {language}, whatever the language of the passages.
 
 Reply with one JSON object only:
-{{"question": "...", "points": ["fact 1", "fact 2"], "answer": "...", "missing": "..."}}"""
+{{"question": "...", "points": ["fact 1", "fact 2"], "answer": "..."}}"""
+
+
+def note_prompt(question: str, language: str) -> str:
+    """For a refusal sample: the line after the sentinel. A separate call, because the teacher left a "missing" field in
+    its JSON empty (first T4 run, 2026-12-25: 1218 of about 1230 replies)."""
+    return (f"A student asked a question, but the documents do not contain the answer.\n\nQUESTION: {question}\n\n"
+            f"Write one sentence in {LANGUAGE_NAMES[language]} telling the student which information the documents lack. "
+            "Do not answer the question. Reply with that sentence only.")
 
 
 def verifier_prompt(question: str, passages: list[Passage], answer: str | None) -> str:
@@ -136,7 +143,7 @@ def parse_teacher(text: str) -> dict | None:
         return None
     if not isinstance(data, dict) or not isinstance(data.get("points"), list):
         return None
-    for key in ("question", "answer", "missing"):
+    for key in ("question", "answer"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             return None
         data[key] = unicodedata.normalize("NFC", data[key]).strip()
@@ -180,11 +187,11 @@ def answer_problems(data: dict, golds: list[Passage], question_language: str) ->
     problems = []
     if not 2 <= len(data["points"]) <= 5:
         problems.append("points")
-    if any(language_of(data[key]) != question_language for key in ("question", "answer", "missing")):
+    if any(language_of(data[key]) != question_language for key in ("question", "answer")):
         problems.append("language")
     if _MENTIONS_CONTEXT.search(question):
         problems.append("question_mentions_context")
-    if SENTINEL in answer or SENTINEL in data["missing"]:
+    if SENTINEL in answer:
         problems.append("sentinel")
     if markers != set(range(1, len(golds) + 1)):
         problems.append("markers")
@@ -194,9 +201,13 @@ def answer_problems(data: dict, golds: list[Passage], question_language: str) ->
         problems.append("too_long")
     if _numbers(answer) - _numbers(render_passages(golds)):
         problems.append("number_not_in_passages")
-    if _MARKER.search(data["missing"]) or "\n" in data["missing"]:
-        problems.append("missing_note")
     return problems
+
+
+def note_ok(note: str, language: str) -> bool:
+    """One short line in the right language, without markers or the sentinel."""
+    return (0 < len(note.split()) <= 60 and "\n" not in note and SENTINEL not in note and not _MARKER.search(note)
+            and language_of(note) == language)
 
 
 # --- samples ------------------------------------------------------------------------------------------------------
@@ -221,8 +232,9 @@ def answerable_sample(template: str, data: dict, language: str, golds: list[Pass
     return {**sample, "document": golds[0].document_name}
 
 
-def insufficient_sample(template: str, data: dict, language: str, distractors: list[Passage], document: str) -> dict:
-    completion = f"{SENTINEL}\n{data['missing']}"
+def insufficient_sample(template: str, data: dict, note: str, language: str, distractors: list[Passage],
+                        document: str) -> dict:
+    completion = f"{SENTINEL}\n{note}"
     sample = _sample("insufficient", template, data, language, distractors[:TOP_K], completion)
     return {**sample, "document": document}
 

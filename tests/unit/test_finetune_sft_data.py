@@ -12,6 +12,7 @@ from scripts.finetune import build_notebook
 from scripts.finetune import sft_data as data
 
 TEMPLATE = (build_notebook.ROOT / "config" / "prompts" / "answer_v3.md").read_text(encoding="utf-8")
+NOTE = "The documents do not say how the lake formed or how deep it is."
 GOLDS = [data.Passage("Lake", "Lake > Origin", "The lake formed in 1911 after a landslide."),
          data.Passage("Lake", "Lake > Depth", "It is 505 metres deep.")]
 OTHERS = [data.Passage("Lake", f"Lake > Other {n}", f"Unrelated fact {n}.") for n in range(5)]
@@ -19,8 +20,7 @@ OTHERS = [data.Passage("Lake", f"Lake > Other {n}", f"Unrelated fact {n}.") for 
 
 def _reply(**changes) -> dict:
     return {"question": "How did the lake form and how deep is it?", "points": ["landslide", "505 m"],
-            "answer": "The lake formed in 1911 after a landslide [1]. It is 505 metres deep [2].",
-            "missing": "The documents do not say how the lake formed or how deep it is.", **changes}
+            "answer": "The lake formed in 1911 after a landslide [1]. It is 505 metres deep [2].", **changes}
 
 
 def _hit(passage: data.Passage, rank: int) -> RetrievedChunk:
@@ -67,10 +67,23 @@ def test_good_teacher_reply_passes():
     ({"answer": "The lake formed in 1911 after a landslide. It is 505 metres deep [1][2]."}, "uncited_sentence"),
     ({"answer": "The lake formed in 1912 after a landslide [1]. It is 505 metres deep [2]."}, "number_not_in_passages"),
     ({"answer": "[[INSUFFICIENT]] The lake is 505 metres deep [1][2]."}, "sentinel"),
-    ({"missing": "Not in the documents [1]."}, "missing_note"),
 ])
 def test_bad_teacher_reply_is_dropped(changes, problem):
     assert problem in data.answer_problems(_reply(**changes), GOLDS, "en")
+
+
+@pytest.mark.parametrize(("note", "ok"), [
+    (NOTE, True), ("", False), ("Two\nlines here.", False), ("Not in the documents [1].", False),
+    ("Tài liệu không nói hồ sâu bao nhiêu.", False),
+])
+def test_refusal_note(note, ok):
+    assert data.note_ok(note, "en") is ok
+
+
+def test_teacher_json_without_a_missing_field_is_usable():
+    """The real E4B reply shape of the first T4 run: fenced JSON with an empty "missing"."""
+    reply = data.parse_teacher("```json\n" + json.dumps({**_reply(), "missing": ""}) + "\n```")
+    assert data.answer_problems(reply, GOLDS, "en") == []
 
 
 @pytest.mark.parametrize("text", ["no json", "{broken", '{"question": "q"}', '{"points": [], "question": 1}'])
@@ -88,10 +101,10 @@ def test_answerable_markers_follow_the_shuffled_passages(seed):
 
 
 def test_insufficient_sample_is_a_refusal_for_the_app_and_hides_the_golds():
-    sample = data.insufficient_sample(TEMPLATE, _reply(), "en", OTHERS, "Lake")
+    sample = data.insufficient_sample(TEMPLATE, _reply(), NOTE, "en", OTHERS, "Lake")
     assert "landslide" not in sample["prompt"]
     assert parse_answer_text(sample["completion"]) == {
-        "insufficient": True, "answer": "", "cited_passages": [], "missing_information": _reply()["missing"]}
+        "insufficient": True, "answer": "", "cited_passages": [], "missing_information": NOTE}
 
 
 def test_split_by_document_shares_no_document():

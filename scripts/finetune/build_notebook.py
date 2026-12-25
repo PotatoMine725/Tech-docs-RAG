@@ -29,7 +29,7 @@ TEACHER = "unsloth/gemma-4-E4B-it"   # Apache 2.0, vừa T4 ở 4-bit
 UNSLOTH_VERSION = "2026.12.16"
 
 # (ngôn ngữ tài liệu, ngôn ngữ câu hỏi): số mẫu trả lời được, số mẫu không đủ thông tin
-TARGETS = {("vi", "vi"): (69, 23), ("en", "en"): (60, 20), ("en", "vi"): (51, 17), ("vi", "en"): (18, 6)}  # 264 mẫu
+TARGETS = {("vi", "vi"): (35, 11), ("en", "en"): (30, 10), ("en", "vi"): (26, 8), ("vi", "en"): (9, 3)}  # 132 mẫu
 VAL_SHARE = 0.1
 MAX_TOKENS = 4096        # bằng -c của llama-server
 LORA_RANK, EPOCHS, ACCUMULATION, LEARNING_RATE = 16, 2, 8, 1e-4
@@ -154,7 +154,11 @@ if any(max(missing(pair)) > 0 for pair in TARGETS):
                 if kind == "answerable":
                     sample = D.answerable_sample(TEMPLATE, data, question_language, golds, distractors, rng)
                 else:
-                    sample = D.insufficient_sample(TEMPLATE, data, question_language, distractors, golds[0].document_name)
+                    note = T.generate(teacher, teacher_processor, [D.note_prompt(data["question"], question_language)], 120, 1)[0]
+                    if not D.note_ok(note, question_language):
+                        reject(["note"], note)
+                        continue
+                    sample = D.insufficient_sample(TEMPLATE, data, note, question_language, distractors, golds[0].document_name)
                 key = (*pair, kind)
                 if count[key] >= TARGETS[pair][kind == "insufficient"]:
                     continue
