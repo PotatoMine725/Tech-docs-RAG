@@ -11,22 +11,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 NOTEBOOK = ROOT / "notebooks" / "finetune" / "gemma4_e2b_qlora_pilot.ipynb"
 
-INTRO = """# Gemma 4 E2B: QLoRA pilot 2 trên Colab T4
+INTRO = """# Gemma 4 E2B: QLoRA pilot 2 trên T4 (Kaggle hoặc Colab)
 
 Mục đích: dạy Gemma **không bỏ sót ý** khi câu hỏi có nhiều phần. Pilot 1 đã chứng minh pipeline train chạy được, nhưng dữ liệu của nó làm model trả lời ngắn và thiếu ý hơn.
 
 **Ý tưởng:** Gemma gốc tự trả lời trước, teacher chấm từng ý. Câu thiếu ý thì được bổ sung, câu đã đủ thì giữ nguyên văn.
 
 **Cách chạy**
-1. Runtime → Change runtime type → **T4 GPU**.
-2. Bấm vào cell **6**, chọn Runtime → **Run before**. Đọc phần in ra ở cell 5b.
-3. Dữ liệu ổn thì bấm cell 6, chọn Runtime → **Run cell and below**.
+1. Chọn GPU. Kaggle: Settings → Accelerator → **GPU T4 x2**, bật **Internet**, Persistence → **Files only**. Colab: Runtime → Change runtime type → **T4 GPU**.
+2. Bấm **Run All**. Notebook tạo dữ liệu, in mẫu ở cell 5b rồi dừng ở cell 6 với thông báo "Chưa train". Đây là chủ ý, không phải lỗi.
+3. Đọc mẫu ở cell 5b. Dữ liệu ổn thì sửa `DATA_REVIEWED = True` ở cell 1 rồi bấm **Run All** lần nữa. Phần đã xong được bỏ qua.
 
-- Kết quả từng bước nằm trong `DRIVE_DIR` (cell 1). Hết giờ GPU thì hôm sau chạy lại y như trên: phần đã xong được bỏ qua.
-- Hết VRAM thì Runtime → Restart session rồi chạy lại. Không cần API key hay token."""
+- Kết quả từng bước nằm trong thư mục `pilot-2` (Kaggle: `/kaggle/working`, Colab: Google Drive). Hết giờ GPU thì lần sau bấm Run All để chạy tiếp.
+- Hết VRAM thì khởi động lại session rồi bấm Run All. Không cần API key hay token."""
 
 CONFIG = '''# 1. Cấu hình
-DRIVE_DIR = "/content/drive/MyDrive/rag-finetune/pilot-2"  # nơi lưu dữ liệu, checkpoint, GGUF (cần dưới 1 GB)
+DATA_REVIEWED = False    # đổi thành True sau khi đọc mẫu ở cell 5b, rồi Run All lại để train
+
+# Nơi lưu dữ liệu, checkpoint, adapter (cần dưới 1 GB)
+DRIVE_DIR = "/content/drive/MyDrive/rag-finetune/pilot-2"  # Colab
+KAGGLE_DIR = "/kaggle/working/pilot-2"
 
 STUDENT = "unsloth/gemma-4-E2B-it"
 TEACHER = "unsloth/gemma-4-E4B-it"   # Apache 2.0, vừa T4 ở 4-bit
@@ -40,30 +44,34 @@ MAX_TOKENS = 4096        # bằng -c của llama-server
 LORA_RANK, EPOCHS, ACCUMULATION, LEARNING_RATE = 16, 2, 8, 1e-4
 SEED = 42'''
 
-INSTALL = '''# 2. Cài đặt, Drive, GPU
+INSTALL = '''# 2. Cài đặt, thư mục lưu, GPU
 %pip install -q "unsloth=={UNSLOTH_VERSION}"
 import json, os, random, subprocess, sys
 from pathlib import Path
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # Kaggle có 2 T4, notebook chỉ dùng một
 import unsloth  # phải import trước transformers
 import torch
-from google.colab import drive
 
-drive.mount("/content/drive")
-OUT = Path(DRIVE_DIR)
+if Path("/kaggle/working").is_dir():
+    OUT = Path(KAGGLE_DIR)
+else:
+    from google.colab import drive
+    drive.mount("/content/drive")
+    OUT = Path(DRIVE_DIR)
 OUT.mkdir(parents=True, exist_ok=True)
-assert torch.cuda.is_available(), "Chưa có GPU: Runtime > Change runtime type > T4 GPU"
+assert torch.cuda.is_available(), "Chưa có GPU: xem bước 1 ở đầu notebook"
 print(torch.cuda.get_device_name(0), f"{torch.cuda.get_device_properties(0).total_memory / 2**30:.1f} GB")
 (OUT / "versions.txt").write_text(subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True,
                                                  text=True).stdout)'''
 
 MODULES = '''# 2b. Nạp code chung
-sys.path.insert(0, "/content")
+sys.path.insert(0, "/tmp")
 import gc
 from collections import Counter
 import sft_data as D
 import sft_train as T
 from unsloth import FastModel
-TEMPLATE = Path("/content/answer_v3.md").read_text(encoding="utf-8")
+TEMPLATE = Path("/tmp/answer_v3.md").read_text(encoding="utf-8")
 
 def read_jsonl(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path.exists() else []
@@ -72,6 +80,7 @@ def append_jsonl(path, rows):
     with path.open("a", encoding="utf-8") as file:
         file.writelines(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows)
 
+model = None  # Run All lại: bỏ model của lần chạy trước khỏi GPU
 loaded = {}  # mỗi lúc chỉ một model trong GPU
 
 def load(name):
@@ -95,7 +104,7 @@ def ask(name, prompts, max_new_tokens, batch_size):
     return T.generate(*load(name), prompts, max_new_tokens, 1)
 
 def run_stage(path, items, batch_size, step):
-    """Chạy step() trên các item chưa có trong file, lưu Drive sau mỗi lượt. Trả về {id: kết quả}."""
+    """Chạy step() trên các item chưa có trong file, lưu file sau mỗi lượt. Trả về {id: kết quả}."""
     done = {row["id"]: row for row in read_jsonl(path)}
     todo = [item for item in items if item["id"] not in done]
     for start in range(0, len(todo), batch_size):
@@ -258,6 +267,7 @@ for t in random.Random(SEED).sample(fixed, min(5, len(fixed))):
 assert len(fixed) >= MIN_FIXED, f"Chỉ có {len(fixed)} câu bổ sung ý, chưa đủ để train. Gửi phần in ra ở trên cho Claude."'''
 
 STUDENT = '''# 6. Student + LoRA. Dùng chat template gốc của model: KHÔNG gọi get_chat_template.
+assert DATA_REVIEWED, "Chưa train: đọc mẫu ở cell 5b. Nếu ổn, sửa DATA_REVIEWED = True ở cell 1 rồi Run All lại."
 load(STUDENT)
 model, processor = loaded["model"], loaded["processor"]
 loaded.clear()
@@ -285,7 +295,7 @@ with torch.no_grad():
 print("loss trên chính câu trả lời của model:", round(own_loss, 3))
 assert own_loss < 1.0, "Forward lúc train không khớp lúc sinh. Cập nhật unsloth, đừng train tiếp."'''
 
-TRAIN = '''# 6b. Train (float32). Checkpoint ở Drive nên chạy lại cell này sẽ tiếp tục.
+TRAIN = '''# 6b. Train (float32). Checkpoint nằm trong OUT nên chạy lại cell này sẽ tiếp tục.
 if not (OUT / "checkpoint.pt").is_file():  # train mới thì bỏ kết quả của lần train cũ
     for name in ("after.jsonl", "after_grades.jsonl"):
         (OUT / name).unlink(missing_ok=True)
@@ -349,23 +359,23 @@ from huggingface_hub import hf_hub_download
 from unsloth.save import install_llama_cpp
 install_llama_cpp()  # bản dựng sẵn, có llama-server
 model, processor = load(str(OUT / "adapter"))
-model.save_pretrained_gguf("/content/export", processor, quantization_method="f16", save_method="lora")
+model.save_pretrained_gguf("/tmp/export", processor, quantization_method="f16", save_method="lora")
 del model
 loaded.clear()
 gc.collect()
 torch.cuda.empty_cache()
-found = list(Path("/content/export").glob("*lora*.gguf"))
+found = list(Path("/tmp/export").glob("*lora*.gguf"))
 assert len(found) == 1, found
 ADAPTER = OUT / "gemma-4-e2b-rag-pilot-2-lora-f16.gguf"
 shutil.copy(found[0], ADAPTER)
-BASE = Path(hf_hub_download("unsloth/gemma-4-E2B-it-GGUF", "gemma-4-E2B-it-Q4_K_M.gguf", local_dir="/content/base"))  # 3,1 GB, chỉ nằm trên máy Colab
+BASE = Path(hf_hub_download("unsloth/gemma-4-E2B-it-GGUF", "gemma-4-E2B-it-Q4_K_M.gguf", local_dir="/tmp/base"))  # 3,1 GB, chỉ nằm ở ổ tạm
 print(ADAPTER, f"{ADAPTER.stat().st_size / 1e6:.0f} MB")'''
 
 SERVE = '''# 8b. Chạy GGUF gốc + adapter bằng llama-server như app, so chat template và thử 4 câu
 import time, urllib.request
-servers = [p for root in ("/content", "/root/.unsloth") if Path(root).exists() for p in Path(root).rglob("llama-server") if p.is_file()]
+servers = [p for p in (Path.home() / ".unsloth").rglob("llama-server") if p.is_file()]
 assert servers, "Không thấy llama-server; chép adapter về máy rồi kiểm tra bước này ở đó."
-log = open("/content/llama-server.log", "w")
+log = open("/tmp/llama-server.log", "w")
 server = subprocess.Popen([str(servers[0]), "-m", str(BASE), "--lora", str(ADAPTER), "-c", "4096", "--parallel", "1", "--jinja", "--seed", "42",
                            "--port", "8080", "--cache-ram", "0"], stdout=log, stderr=log)
 
@@ -376,7 +386,7 @@ def call(path, body=None):
 
 try:
     for _ in range(120):
-        assert server.poll() is None, "llama-server đã thoát, xem /content/llama-server.log"
+        assert server.poll() is None, "llama-server đã thoát, xem /tmp/llama-server.log"
         try:
             call("/health"); break
         except OSError:
@@ -413,7 +423,7 @@ def _cell(kind: str, source: str) -> dict:
 
 
 def _file_cell(name: str, path: Path) -> str:
-    return f"%%writefile /content/{name}\n" + path.read_text(encoding="utf-8")
+    return f"%%writefile /tmp/{name}\n" + path.read_text(encoding="utf-8")
 
 
 def build() -> str:
