@@ -123,8 +123,9 @@ Suggested order: U0 → U1 → U2 → U2a → U2b → U4 → U3 → U7 → U5 �
 State 2026-12-27: the context-budget row is built and checked once with a live server; the reserve is 512 (a default, not an owner
 decision). **Owner decision 2026-12-27: the context stays 4,096.** The marker row: five ways to write a file's own `[3]` were compared
 live, and `(3)` replaced `[ 3 ]` (0 instead of 3 wrong sources in 10 small generated questions). A cited number that also stands in
-the file still gets a warning. **Open:** code is rewritten too, so an answer showed `a[1]` as `a(1)`
-([report](../reports/2026-12-25-upload-context-budget.md), §6). The other rows are not built.
+the file still gets a warning. Code in backticks or fences is left as it is. **For U2a:** code that lost its fences in conversion can
+show `a[1]` as `a(1)`, and code that the model repeats without backticks can lose an index
+([report](../reports/2026-12-25-upload-context-budget.md), §6.3). The other rows are not built.
 
 Source: [`docs/reports/2026-12-22-upload-gate-check.md`](../reports/2026-12-22-upload-gate-check.md). Decision: upload projects
 keep the 0.5417 gate, at a known cost (4 of 13 answerable questions refused). A2, U5 and U6 below are question ids of that report.

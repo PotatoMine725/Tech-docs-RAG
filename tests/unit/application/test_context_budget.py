@@ -150,6 +150,31 @@ def test_copied_file_text_is_never_a_citation_with_the_switch():
     assert "[1] Notes (2).pdf — Part (4)\n" in llm.requests[0].prompt  # only the app's own number is a marker
 
 
+def test_code_in_the_file_reaches_the_model_unchanged_and_the_rest_is_rewritten():
+    llm = FakeLLM("Fact [1].")
+    text = "See [3] and `a[1]`.\n\n```python\nreturn a[2] * 63\n```\n\nEnd [4]."
+    _service(llm, chunks=_bracketed(text), neutralise=True).ask("Q?")
+    assert ("[1] Notes (2).pdf — Part (4)\nSee (3) and `a[1]`.\n\n```python\nreturn a[2] * 63\n```\n\nEnd (4)."
+            in llm.requests[0].prompt)
+
+
+def test_code_copied_without_backticks_with_a_number_in_range_is_kept_and_gets_the_warning():
+    chunks = _bracketed("```\nreturn a[2] * 63\n```", "code.md", ("Part",))
+    result = _service(FakeLLM("It returns a[2] * 63 [1]."), chunks=chunks, neutralise=True).ask("Q?")
+    assert result.answer == "It returns a[2] * 63 [1]."
+    assert [c.marker for c in result.citations] == [2, 1] and result.uncertain_markers == (2,)
+
+
+def test_code_copied_without_backticks_with_a_number_out_of_range_loses_its_index():
+    """A known fault, recorded and not fixed here: the index is read as a marker and removed from the shown code."""
+    chunks = _bracketed("```\nreturn a[7] * 63\n```", "code.md", ("Part",))
+    result = _service(FakeLLM("It returns a[7] * 63 [1]."), chunks=chunks, neutralise=True).ask("Q?")
+    assert result.answer == "It returns a * 63 [1]." and result.dropped_markers == (7,)
+    assert [c.marker for c in result.citations] == [1] and result.uncertain_markers == ()
+    in_backticks = _service(FakeLLM("It returns `a[7] * 63` [1]."), chunks=chunks, neutralise=True).ask("Q?")
+    assert in_backticks.answer == "It returns `a[7] * 63` [1]." and in_backticks.dropped_markers == ()
+
+
 def test_stored_text_and_excerpts_stay_exact():
     result = _service(FakeLLM("Forty [1]."), chunks=_bracketed(), neutralise=True).ask("Q?")
     assert result.citations[0].excerpt == "The limit is 40 units [3]."

@@ -82,11 +82,13 @@ def _mask_non_markers(text: str) -> str:
 
 
 def neutralise_markers(text: str) -> str:
-    """The text with every `[n]` written in `FILE_NUMBER_FORM`, which is not a marker, for file text in a prompt: an
-    exact copy is then not read as a citation. Code is rewritten too, because the model may copy it without backticks;
-    known cost: `a[1]` reads as the call `a(1)`, and an answer can show it so. `[0]` is never a marker and stays. The
-    model can still write `[n]` itself: see `uncertain_markers`."""
-    return _MARKER.sub(lambda m: FILE_NUMBER_FORM.format(m.group(1)) if int(m.group(1)) >= 1 else m.group(), text)
+    """The text with every citation marker `[n]` written in `FILE_NUMBER_FORM`, which is not one, for file text in a
+    prompt: an exact copy is then not read as a citation. Code (fences, inline backticks) and `[0]` are no markers and
+    stay, so `a[1]` does not become the call `a(1)`; code that lost its fences in conversion is prose here. The model
+    can still write `[n]` itself: see `uncertain_markers`."""
+    code = _code_spans(text)
+    return _MARKER.sub(
+        lambda m: FILE_NUMBER_FORM.format(m.group(1)) if _is_marker(m.start(), m.group(1), code) else m.group(), text)
 
 
 def uncertain_markers(citations: tuple[Citation, ...], sent: tuple[RetrievedChunk, ...]) -> tuple[int, ...]:

@@ -4,7 +4,7 @@ Task: `docs/plans/upload-any-file-plan.md` §7.1, rows "U2" on citation markers 
 **State: built, tested offline, and run once against a real `llama-server` on 2026-12-27 (§5).** The token count is exact and the
 budget works. The live answer at 6,144 cited the wrong passage (§5.2). Such a source now gets a warning, and a second approved run
 compared five ways of writing a file's own `[3]` (§6): **`(3)` replaced `[ 3 ]`, with 0 instead of 3 wrong sources in 10 small
-generated questions. Its known cost: code such as `a[1]` can be shown as `a(1)`.**
+generated questions. Code in fences or backticks is sent unchanged (§6.3, with the remaining limits).**
 No default changed: the context stays 4,096, the answer cap 512, the gate 0.5417.
 
 ## 1. The real answer limit
@@ -61,9 +61,8 @@ the new spaces in §4 add a few tokens where a file contains `[n]`.
 
 1. **A real `[n]` in file text.** The model can copy it, and the app then reads it as a citation. With n from 1 to 5 it even
    points to a wrong passage. In the text sent to the model, `[3]` becomes `(3)`, in file names, headings
-   and passages. The first form was `[ 3 ]`, because it keeps code valid; the model removed the spaces (§5.2, §6). Code is
-   rewritten too, because the model may copy it without backticks, so `a[1]` reaches the model as `a(1)`, which reads as a call
-   (§6.2). `[0]` is never a marker and stays. Stored text, indexes, offsets and excerpts are not touched.
+   and passages. The first form was `[ 3 ]`, because it keeps code valid; the model removed the spaces (§5.2, §6). Code in
+   fences or inline backticks is left as it is, so `a[1]` stays an index (§6.3). `[0]` is never a marker and stays. Stored text, indexes, offsets and excerpts are not touched.
 2. **A bare number that the model puts in brackets.** This is what happened in A2. The app cannot prevent it and does not guess
    the passage: the out-of-range marker is dropped as before, and the answer now shows the "no source cited" notice.
 
@@ -189,10 +188,32 @@ The written rule accepts only the unchanged expression, so the first reply count
 as right, `[ 3 ]` would have 10 correct answers, rule 3 would exclude the other forms, and `[ 3 ]` would have stayed despite its 3
 wrong sources.
 
-**Known cost of the change:** for uploaded files with code, an answer can now show `a[1]` as `a(1)`, without a warning. The excerpt
-of the source keeps the original text. A possible fix, not built or measured: use a different form inside code than in normal text.
+In this run every form was also applied to code. That was changed afterwards (§6.3).
+
+### 6.3 Code is left as it is (built after the run, offline)
+
+`neutralise_markers` now skips fenced code and inline backticks, with the same rule that decides what a citation marker is. Text,
+headings and file names outside code still get `(3)`.
+
+No new server run was made, because the run already covers these prompts. Checked by building them: the new prompt of the code
+question is byte-identical to its baseline prompt in the run, and the other nine are byte-identical to their `(3)` prompts. The
+saved replies to those ten prompts: 0 wrong sources, 10 right sources, 10 correct (the code reply was `a[1] * 63` with the right
+passage). This puts together replies from two forms of the same run; it is one code question, not a new measurement. Running the
+script again from this version would send code unchanged for every form, so its code rows would not repeat the table above.
+
+**Remaining limits, for U2a:**
+
+- **Code without fences.** Conversion often loses them, commonly for PDF and DOCX. Such code is treated as normal text, so `a[1]` can
+  still show as `a(1)`. The source excerpt stays exact.
+- **Code that the model repeats without backticks.** `a[7]` in the answer is then read as a marker. If no passage 7 was sent, the
+  app removes it as an out-of-range source, and the user sees `a * 63` instead of `a[7] * 63`, **with no notice**. If the number is
+  in range, the text stays, the passage is listed as a source, and the uncertain-source warning shows. Both are covered by tests
+  that record this behaviour; the removal itself (`remove_markers`) is not changed here. It did not happen in the run: the code reply
+  used backticks.
+- **Broken backticks.** A passage that starts inside a code block, or holds an unmatched backtick, can have code and text mixed
+  up. A number copied from it still gets the warning.
 
 ## 7. Tests
 
-Full suite with the new form, 2026-12-27: **1,410 passed, 1 skipped** (a non-Windows
+Full suite with the new form and code left as it is, 2026-12-27: **1,415 passed, 1 skipped** (a non-Windows
 fallback), 0 failed; 1 Gemini test is deselected by default. The tests of the pinned corpora are among those that passed.
