@@ -1,8 +1,8 @@
 # Complete answers from gemma-4-e2b without training
 
-Status: **PROPOSED** (2026-12-27). The owner chose this direction on 2026-12-27, after both fine-tuning pilots failed
-(`docs/reports/2026-12-27-finetune-gemma-pilots.md`). Design, question count and thresholds below are not approved yet. No
-app code has been changed.
+Status: **APPROVED** by the owner on 2026-12-27 (design, 30 questions, thresholds), after both fine-tuning pilots failed
+(`docs/reports/2026-12-27-finetune-gemma-pilots.md`). `dev-v4` is drafted and waits for the owner's review
+(`docs/reviews/evaluation/dev-v4-review.md`). No app code has been changed.
 
 ## 1. Problem
 
@@ -46,7 +46,7 @@ a gain. So **30 new dev questions** (`dev-v4`):
 - half Vietnamese, half English; both corpora; no overlap with eval questions (existing validator);
 - Claude drafts them with required points, the owner reviews each one, and they are frozen before any run.
 
-## 4. Runs and rule (PROPOSED thresholds)
+## 4. Runs and rule
 
 Arms A, B and C on `dev-v4`, and on the 32 existing dev cases for harm. The owner grades the required points blind: the pilots
 showed that an automatic grader can be wrong exactly on this question. That is up to 90 short answers.

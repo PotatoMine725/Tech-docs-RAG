@@ -1,0 +1,52 @@
+# dev-v4 absence proofs: why one part of each partly_missing question is not answered by the corpus.
+# Scope and method: as in evidence-map-v3.yaml (24 + 24 accepted documents, case-insensitive, with and
+# without diacritics); validate_questions_v4.py re-runs every zero_hit_terms search.
+version: 4
+absence_proofs:
+- id: ABS4-001
+  question: Q4-DEV-025
+  topic: Using AsyncContext from the AsyncEx library
+  zero_hit_terms:
+  - AsyncContext
+  - AsyncEx
+  closest_corpus_text: '#02 lists GetAwaiter().GetResult(), Task.Run and Wait()/Result as the only blocking approaches.'
+- id: ABS4-002
+  question: Q4-DEV-026
+  topic: Disabling parallel test execution in xUnit
+  zero_hit_terms:
+  - DisableTestParallelization
+  - CollectionBehavior
+  - parallelizeTestCollections
+  closest_corpus_text: '#03, #17 and #28 show xUnit tests; none covers how the runner schedules them.'
+- id: ABS4-003
+  question: Q4-DEV-027
+  topic: Password reset in FA Management
+  zero_hit_terms:
+  - reset password
+  - forgot password
+  - password recovery
+  - quên mật khẩu
+  closest_corpus_text: C2-13 UC1 and UC 2 cover log in and log out only.
+- id: ABS4-004
+  question: Q4-DEV-028
+  topic: Connection retry in EF Core
+  zero_hit_terms:
+  - EnableRetryOnFailure
+  - connection resiliency
+  - execution strategy
+  closest_corpus_text: '#13 covers the database error page; #22 covers LINQ queries. Neither covers retrying a lost connection.'
+- id: ABS4-005
+  question: Q4-DEV-029
+  topic: Octal integer literals in C#
+  zero_hit_terms:
+  - octal
+  - bát phân
+  closest_corpus_text: '#04 and #16 list decimal, hexadecimal and binary literals only.'
+- id: ABS4-006
+  question: Q4-DEV-030
+  topic: A churn threshold for the AI Review pilot
+  zero_hit_terms:
+  - churn
+  - retention
+  - tỷ lệ rời bỏ
+  closest_corpus_text: C2-04 Part III sets thresholds for CTR, signup CVR and paid conversions, not for customers leaving.
