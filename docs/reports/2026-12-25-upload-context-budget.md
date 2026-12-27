@@ -1,7 +1,8 @@
 # Upload projects: context budget and answers without a source (U2, PR 1)
 
 Task: `docs/plans/upload-any-file-plan.md` §7.1, rows "U2" on citation markers and on the context budget.
-**State: built and tested offline with a fake server. Everything that needs a running `llama-server` is still open (§5).**
+**State: built, tested offline, and run once against a real `llama-server` on 2026-12-27 (§5).** The token count is exact and the
+budget works. **One problem is still open: the live answer at 6,144 cited the wrong passage (§5.2).**
 No default changed: the context stays 4,096, the answer cap 512, the gate 0.5417.
 
 ## 1. The real answer limit
@@ -48,34 +49,82 @@ How many of the 135 recorded prompts would lose a passage:
 | **512** | **1** | **0** |
 | 1,024 | 5 | 0 |
 
-**Proposal: 512**, the current cap. It is 1.5 times the longest recorded answer, costs no more passages than 384, and an answer
-then always reaches its own limit before the context ends. 256 is below the longest answer. **The owner decides.** Until then the
-reserve is simply the cap that is sent, so it is 512 today and follows the setting. These counts used the prompts as they were;
+**Chosen: 512**, the current cap. It is 1.5 times the longest recorded answer, costs no more passages than 384, and an answer
+then always reaches its own limit before the context ends. 256 is below the longest answer. This was the project
+assistant's choice as a default that is easy to change, not a decision by the owner. The reserve is the cap that is sent, so it
+follows the setting. These counts used the prompts as they were;
 the new spaces in §4 add a few tokens where a file contains `[n]`.
 
 ## 4. Answers without a valid source (gate check A2): two causes
 
 1. **A real `[n]` in file text.** The model can copy it, and the app then reads it as a citation. With n from 1 to 5 it even
-   points to a wrong passage. *Fixed for the direct copy:* in the text sent to the model, `[3]` becomes `[ 3 ]`, in file names,
+   points to a wrong passage. *Only partly fixed:* in the text sent to the model, `[3]` becomes `[ 3 ]`, in file names,
    headings and passages. This form was chosen because it is not a marker, and code stays valid and readable: `a[ 1 ]` still is
    an index, while `a(1)` would be a call. Code is rewritten too, because the model may copy it without backticks. `[0]` is never
-   a marker and stays. Stored text, indexes, offsets and excerpts are not touched. The model could still remove the spaces
-   itself.
+   a marker and stays. Stored text, indexes, offsets and excerpts are not touched. The model can still remove the
+   spaces itself, and the live run indicates that it did (§5.2).
 2. **A bare number that the model puts in brackets.** This is what happened in A2. The app cannot prevent it and does not guess
    the passage: the out-of-range marker is dropped as before, and the answer now shows the "no source cited" notice.
 
 **Known limit, not fixed, for U2a:** a bare number from 1 to 5 that the model turns into `[n]` looks like a valid citation and can
 point to the wrong passage.
 
-## 5. Open: needs a running `llama-server` (owner's approval)
+## 5. Live run, 2026-12-27
 
-- That the pinned build (`b12359`) answers the count request as expected. Its binary contains the route and the reply name
-  `response.input_tokens`; no request has been made. The live check is that the count equals the `prompt_tokens` of the
-  answer.
-- Peak server RAM and time to first token at `-c 4096` and `-c 6144`.
-- One live question with long passages.
+One run, approved by the owner: pinned build `b12359`, `gemma-4-e2b-it-q4_k_m`, CPU only, 4 threads, first `-c 4096`, then
+`-c 6144`. **This is the dev machine with a low-end profile, not a real gen-10 / 8 GB machine**, which may be slower. Both servers
+have exited.
+
+### 5.1 One question with long passages
+
+The file was generated for this check: eight sections ("Pump test 1" to "Pump test 8"), each with a literal `[3]` after its fact.
+
+| | `-c 4096` | `-c 6144` |
+|---|---|---|
+| Counts, one per try | 6,134 → 4,959 → 3,786 → 2,612 | 6,134 → 4,959 |
+| `prompt_tokens` reported with the answer | 2,612 (equal) | 4,959 (equal) |
+| Passages sent / left out | 2 / 3 | 4 / 1 |
+| Answer cut | no | no |
+| Time spent counting | 0.4 s | 0.2 s |
+| Total time for the answer | 9.6 s | 17.4 s |
+| Fact in the answer | right (905 litres) | right (905 litres) |
+| Source in the answer | **none** | **`[3]`, the wrong passage** |
+
+### 5.2 Open problem: `[ 3 ]` does not stop the model
+
+The right section, "Pump test 5", was passage 1. Passage 3 was "Pump test 2", so the `[3]` at 6,144 shows the user a wrong source,
+with no notice.
+
+Likely cause: the model copied `905 litres [ 3 ]` from the file and removed the spaces. At 4,096 only two passages were sent, so a
+`[3]` would be out of range and dropped. That fits the missing source there: both replies are 20 tokens long, although the text
+shown at 4,096 has no marker. The raw replies were not saved, so this is an inference. With one question, how often it happens is
+unknown.
+
+**Proposed fix, not built (needs approval):**
+
+1. Add a check that does not depend on the model: when a cited number also occurs as `[n]` in the file text that was sent, show a
+   notice that the source may be wrong.
+2. Try other forms for the prompt text, for example `(3)` outside code, on several questions with a live server, and save the raw
+   replies.
+
+### 5.3 RAM and waiting time
+
+Median of three runs per prompt size, 200 answer tokens each. Limits: 3.5 GB and 15 s to the first token.
+
+| | `-c 4096` | `-c 6144` | Limit |
+|---|---|---|---|
+| Peak server RAM (working set) | 2,754 MiB (2.89 GB) | 2,766 MiB (2.90 GB) | 3.5 GB: both pass |
+| First token, 2,500-token prompt | 7.1 s | 7.3 s | 15 s: pass |
+| First token, 3,600-token prompt | 10.5 s | 10.9 s | 15 s: pass |
+| First token, 5,400-token prompt | does not fit | **17.1 s** | 15 s: **over** |
+
+The RAM figure is the server alone, without the app and the embedding model.
+
+**Recommendation: stay at 4,096 for now.** RAM is not the obstacle. At 6,144 more passages fit, but prompts above roughly 4,800
+tokens (interpolated) pass the 15 s limit even on this machine. At 4,096 only 1 of the 135 recorded prompts loses a passage (§3).
+Files with long passages lose more, as §5.1 shows. **The owner decides**; no default was changed.
 
 ## 6. Tests
 
-Full suite, 2026-12-25, run in three parts: **1,368 passed, 1 skipped** (a non-Windows fallback), 0 failed; 1 Gemini test is
+Full suite, 2026-12-25, run in three parts (only documents changed after that, plus the live-check script): **1,368 passed, 1 skipped** (a non-Windows fallback), 0 failed; 1 Gemini test is
 deselected by default. The tests of the pinned corpora are among those that passed.
