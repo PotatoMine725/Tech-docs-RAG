@@ -51,4 +51,4 @@ completeness of the base model.
 
 Stop fine-tuning with this teacher. More data of the same kind would repeat its grading errors. A new attempt needs a
 clearly better local grader, checked against human labels before any training.
-DECISION REQUIRED (owner): stop, or a third pilot with a larger teacher.
+**Decision (owner, 2026-12-27):** stop, and try a way without training (`docs/plans/complete-answers-without-training.md`).

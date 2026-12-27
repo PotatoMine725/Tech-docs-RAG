@@ -1,7 +1,7 @@
 # Fine-tuning gemma-4-e2b on a Colab T4: pilot
 
 Status: **both pilots done, both adapters rejected** (2026-12-27, `docs/reports/2026-12-27-finetune-gemma-pilots.md`).
-Next step: DECISION REQUIRED. Colab and Kaggle are only for training; the app stays on the CPU. The pilots change no
+The owner stopped fine-tuning on 2026-12-27; next: `docs/plans/complete-answers-without-training.md`. Colab and Kaggle are only for training; the app stays on the CPU. The pilots change no
 default, no dependency and no app code.
 
 ## 1. What fine-tuning should improve
