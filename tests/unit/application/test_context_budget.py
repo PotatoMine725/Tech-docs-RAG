@@ -145,9 +145,9 @@ def test_copied_file_text_cites_the_wrong_passage_without_the_switch():
 def test_copied_file_text_is_never_a_citation_with_the_switch():
     llm = CopyingLLM()
     result = _service(llm, chunks=_bracketed(), neutralise=True).ask("Q?")
-    assert result.answer == "The limit is 40 units [ 3 ]."
+    assert result.answer == "The limit is 40 units (3)."
     assert result.citations == () and result.dropped_markers == () and cites_no_source(result)
-    assert "[1] Notes [ 2 ].pdf — Part [ 4 ]\n" in llm.requests[0].prompt  # only the app's own number is a marker
+    assert "[1] Notes (2).pdf — Part (4)\n" in llm.requests[0].prompt  # only the app's own number is a marker
 
 
 def test_stored_text_and_excerpts_stay_exact():

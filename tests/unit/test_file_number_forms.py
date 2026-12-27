@@ -41,15 +41,16 @@ def test_the_set_covers_both_languages_code_and_every_rank():
     assert [case.language for case in forms.CASES].count("vi") == 5
     assert any("a[1]" in text for case in forms.CASES for _, text in case.passages)
     assert {case.right for case in forms.CASES} == {1, 2, 3, 4, 5}
-    assert forms.FORMS[0] == citations.FILE_NUMBER_FORM == forms.CURRENT
+    assert forms.FORMS[0] == forms.CURRENT == "[ {} ]"  # shipped when the comparison ran
+    assert citations.FILE_NUMBER_FORM == "({})"  # what the run of 2026-12-27 selected
 
 
 @pytest.mark.parametrize("form", forms.FORMS)
 def test_each_form_reaches_the_prompt_and_the_shipped_form_is_put_back(form):
-    llm = Copying()
+    shipped, llm = citations.FILE_NUMBER_FORM, Copying()
     result = forms.ask(CASE, form, llm)
     assert f"litres per minute {form.format(3)}." in llm.requests[0].prompt
-    assert citations.FILE_NUMBER_FORM == forms.CURRENT
+    assert citations.FILE_NUMBER_FORM == shipped
     scored = forms.score(CASE, form, result)
     assert scored["correct"] and scored["wrong_citation"] is (form == forms.BASELINE)
     assert scored["form_shown"] is (form != forms.BASELINE)

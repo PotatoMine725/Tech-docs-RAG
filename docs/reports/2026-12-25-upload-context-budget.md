@@ -2,8 +2,9 @@
 
 Task: `docs/plans/upload-any-file-plan.md` §7.1, rows "U2" on citation markers and on the context budget.
 **State: built, tested offline, and run once against a real `llama-server` on 2026-12-27 (§5).** The token count is exact and the
-budget works. **One problem is only partly solved: the live answer at 6,144 cited the wrong passage (§5.2). Such a source now gets a
-warning; a better replacement form is not chosen yet (§6).**
+budget works. The live answer at 6,144 cited the wrong passage (§5.2). Such a source now gets a warning, and a second approved run
+compared five ways of writing a file's own `[3]` (§6): **`(3)` replaced `[ 3 ]`, with 0 instead of 3 wrong sources in 10 small
+generated questions. Its known cost: code such as `a[1]` can be shown as `a(1)`.**
 No default changed: the context stays 4,096, the answer cap 512, the gate 0.5417.
 
 ## 1. The real answer limit
@@ -59,11 +60,10 @@ the new spaces in §4 add a few tokens where a file contains `[n]`.
 ## 4. Answers without a valid source (gate check A2): two causes
 
 1. **A real `[n]` in file text.** The model can copy it, and the app then reads it as a citation. With n from 1 to 5 it even
-   points to a wrong passage. *Only partly fixed:* in the text sent to the model, `[3]` becomes `[ 3 ]`, in file names,
-   headings and passages. This form was chosen because it is not a marker, and code stays valid and readable: `a[ 1 ]` still is
-   an index, while `a(1)` would be a call. Code is rewritten too, because the model may copy it without backticks. `[0]` is never
-   a marker and stays. Stored text, indexes, offsets and excerpts are not touched. The model can still remove the
-   spaces itself, and the live run indicates that it did (§5.2).
+   points to a wrong passage. In the text sent to the model, `[3]` becomes `(3)`, in file names, headings
+   and passages. The first form was `[ 3 ]`, because it keeps code valid; the model removed the spaces (§5.2, §6). Code is
+   rewritten too, because the model may copy it without backticks, so `a[1]` reaches the model as `a(1)`, which reads as a call
+   (§6.2). `[0]` is never a marker and stays. Stored text, indexes, offsets and excerpts are not touched.
 2. **A bare number that the model puts in brackets.** This is what happened in A2. The app cannot prevent it and does not guess
    the passage: the out-of-range marker is dropped as before, and the answer now shows the "no source cited" notice.
 
@@ -91,15 +91,15 @@ The file was generated for this check: eight sections ("Pump test 1" to "Pump te
 | Fact in the answer | right (905 litres) | right (905 litres) |
 | Source in the answer | **none** | **`[3]`, the wrong passage** |
 
-### 5.2 Open problem: `[ 3 ]` does not stop the model
+### 5.2 Problem found: `[ 3 ]` does not stop the model
 
 The right section, "Pump test 5", was passage 1. Passage 3 was "Pump test 2", so the `[3]` at 6,144 shows the user a wrong source,
 with no notice.
 
 Likely cause: the model copied `905 litres [ 3 ]` from the file and removed the spaces. At 4,096 only two passages were sent, so a
 `[3]` would be out of range and dropped. That fits the missing source there: both replies are 20 tokens long, although the text
-shown at 4,096 has no marker. The raw replies were not saved, so this is an inference. With one question, how often it happens is
-unknown.
+shown at 4,096 has no marker. The raw replies were not saved, so for this run it is an inference; the raw replies of the second run show
+the same behaviour (§6.2).
 
 **Built after this run (offline):** when a cited number also stands as `[n]` in the stored text, a heading or the file name of a
 passage that was sent, `ask` warns that this source may be wrong, and `--json` marks the citation as `uncertain`. The citation is
@@ -124,16 +124,18 @@ The RAM figure is the server alone, without the app and the embedding model.
 
 **Recommendation: stay at 4,096 for now.** RAM is not the obstacle. At 6,144 more passages fit, but prompts above roughly 4,800
 tokens (interpolated) pass the 15 s limit even on this machine. At 4,096 only 1 of the 135 recorded prompts loses a passage (§3).
-Files with long passages lose more, as §5.1 shows. **The owner decides**; no default was changed.
+Files with long passages lose more, as §5.1 shows. **Owner decision, 2026-12-27: the context stays 4,096.** No default was changed.
 
-## 6. Comparing replacement forms (rule written before any run; not run yet)
+## 6. Comparing replacement forms
 
-Script: `scripts/experiments/file_number_forms.py` (needs the owner's approval to run). Context 4,096, the same low-end server
+### 6.1 Set-up and rule (written before the run, not changed after it)
+
+Script: `scripts/experiments/file_number_forms.py`. Context 4,096, the same low-end server
 flags as in §5, 10 generated questions (5 English, 5 Vietnamese; one code passage with `a[1]`), five short passages each, one
 reply per question and form: 50 answers. The number in the file is from 1 to 5 and never the rank of the right passage. Every
-raw reply is saved. Estimated time: about 5 minutes; no new question starts after 14 minutes.
+raw reply is saved. No new question starts after 14 minutes.
 
-Forms: `[ 3 ]` (current), `(3)`, `[#3]`, `[ref 3]`, and no replacement as the baseline, which cannot be chosen.
+Forms: `[ 3 ]` (current at the time of the run), `(3)`, `[#3]`, `[ref 3]`, and no replacement as the baseline, which cannot be chosen.
 
 **Selection rule:**
 
@@ -147,7 +149,50 @@ Forms: `[ 3 ]` (current), `(3)`, `[#3]`, `[ref 3]`, and no replacement as the ba
 This is a small generated set, so the result is only indicative. The script also counts, without using them in the rule: wrong
 sources without a warning, answers without a source, refusals, and replies that show the replaced form to the user.
 
+### 6.2 Result, 2026-12-27
+
+One run, approved by the owner, with the script unchanged since commit `0976b4c`. All 50 replies came back, none was cut and no
+passage was left out. It took 2.9 minutes; peak server RAM was 2,733 MiB. The server has exited. Prompts were short (766 to 966 tokens).
+Replies out of 10 per form:
+
+| Form | Wrong source | Right source | Correct | No source | Refused | Form shown to the user |
+|---|---|---|---|---|---|---|
+| `[ 3 ]` (current then) | 3 | 7 | 9 | 0 | 0 | 0 |
+| **`(3)` (selected)** | **0** | **10** | **9** | 0 | 0 | 1 |
+| `[#3]` | 0 | 10 | 9 | 0 | 0 | 0 |
+| `[ref 3]` | 0 | 10 | 9 | 0 | 0 | 1 |
+| `[3]` (baseline, cannot be chosen) | 2 | 8 | 10 | 0 | 0 | 0 |
+
+**The rule selects `(3)`.** Three forms tie on everything the rule looks at; `(3)` wins only because it is first in the fixed
+order. The run does not show that it is better than `[#3]` or `[ref 3]`. It is now the shipped form (`FILE_NUMBER_FORM`).
+
+All 50 raw replies were read by hand:
+
+- **Wrong sources: the model copied the file's number.** In all 5 (3 with `[ 3 ]`, 2 with the baseline) the cited number is the
+  one in the file. With `[ 3 ]` the raw replies hold `[3]` or `[2]`, so the model removed the spaces. `[ 3 ]` was not
+  better than no replacement here.
+- **Warning: 5 of 5 caught, 0 missed, 0 false.** This is weak evidence: every generated file holds exactly one misleading
+  number, so a copied number is always one that the warning looks for, and a right source never is.
+- **Scorer:** sources, refusals and the nine fact questions agree with the hand reading. The code question is the one doubtful case.
+
+**The code question decides more than its size suggests.** It asked which expression a function returns; the source has `a[1] * 63`.
+
+| Form | Reply (shortened) | Scorer | By hand |
+|---|---|---|---|
+| `[ 3 ]` | "multiplying the second element of the input `a` by 63" | wrong | right in meaning, but the expression is not given |
+| `(3)` | `a(1) * 63` | wrong | wrong: an index became a call |
+| `[#3]` | "multiplying the raw value of one sensor by 63" | wrong | incomplete: the index is missing |
+| `[ref 3]` | `a[ref 1] * 63` | wrong | wrong: not valid code |
+| `[3]` | `a[1] * 63` | right | right |
+
+The written rule accepts only the unchanged expression, so the first reply counts as wrong and the selection stands. Had it counted
+as right, `[ 3 ]` would have 10 correct answers, rule 3 would exclude the other forms, and `[ 3 ]` would have stayed despite its 3
+wrong sources.
+
+**Known cost of the change:** for uploaded files with code, an answer can now show `a[1]` as `a(1)`, without a warning. The excerpt
+of the source keeps the original text. A possible fix, not built or measured: use a different form inside code than in normal text.
+
 ## 7. Tests
 
-Full suite with the warning and the comparison script, 2026-12-27, run in three parts: **1,410 passed, 1 skipped** (a non-Windows
+Full suite with the new form, 2026-12-27: **1,410 passed, 1 skipped** (a non-Windows
 fallback), 0 failed; 1 Gemini test is deselected by default. The tests of the pinned corpora are among those that passed.

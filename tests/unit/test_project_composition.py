@@ -102,7 +102,7 @@ def test_projects_count_the_prompt_and_neutralise_file_text_and_the_corpora_do_n
         service.add([write(hostile, "a.md", MARKDOWN + "\nSee note [7].\n")])
     with composition.open_project_answer_service(library) as service:
         service.ask("How do I retry?")
-    assert "note [ 7 ]" in prompts[0] and "[7]" not in prompts[0]
+    assert "note (7)" in prompts[0] and "[7]" not in prompts[0]
     monkeypatch.setattr(composition, "create_retriever", lambda *args, **kwargs: None)
     corpus = composition.build_answer_service("A", object(), object())
     assert corpus._meter is None and corpus._prompts.neutralise_markers is False

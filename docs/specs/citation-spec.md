@@ -31,11 +31,11 @@ Status: decided for RAG-002 (2026-09-26). Code: `application/citation/citations.
   prefix of that body (no ellipsis), in English.
 - **Diagnostic.** `uncited_sentences` = sentences of ≥ 5 words with no marker (markers right after the sentence end
   count for that sentence). A diagnostic only; no answer is rejected for it.
-- **Uploaded files (U2).** In the prompt only, a `[n]` in a file name, heading or passage is written `[ n ]`, which is not a
+- **Uploaded files (U2).** In the prompt only, a `[n]` in a file name, heading or passage is written `(n)`, which is not a
   marker, so an exact copy is not read as a citation. Stored text and excerpts stay exact. An answer without any
   valid marker is shown with a "no source cited" notice and the passages the model was given, listed as retrieved, not as cited.
-  Known limits: a bare number 1 to 5 that the model puts in brackets, or a `[ n ]` it copies without the spaces (likely seen in
-  the live run of 2026-12-27), still looks like a valid marker and can point to the wrong passage.
+  Known limits: a bare number 1 to 5, or a `(n)`, that the model writes as `[n]` still looks like a valid marker and can point
+  to the wrong passage. Code is rewritten too, so an answer can show `a[1]` as `a(1)`; the excerpt keeps the original.
   When a cited number also stands as `[n]` in the text, a heading or the file name of a passage that was sent, the citation is
   kept but marked as uncertain (`AnswerResult.uncertain_markers`), with a warning in the answer.
 - **Insufficient answers.** Citations built from the model's `cited_passages` are related content only; the GUI

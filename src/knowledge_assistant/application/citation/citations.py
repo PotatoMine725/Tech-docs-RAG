@@ -13,7 +13,7 @@ from knowledge_assistant.core.models import HEADING_PATH_SEPARATOR, AnswerResult
 EXCERPT_CHARS = 300
 MIN_WORDS_FOR_FACT = 5  # shorter sentences are not counted by `count_uncited_sentences`
 
-FILE_NUMBER_FORM = "[ {} ]"  # how a file's own `[n]` is written in an upload project's prompt; the only place
+FILE_NUMBER_FORM = "({})"  # how a file's own `[n]` is written in an upload project's prompt; the only place
 
 _MARKER = re.compile(r"\[(\d+)\]")
 _MARKER_WITH_SPACE = re.compile(r"[ \t]*\[(\d+)\]")
@@ -83,9 +83,9 @@ def _mask_non_markers(text: str) -> str:
 
 def neutralise_markers(text: str) -> str:
     """The text with every `[n]` written in `FILE_NUMBER_FORM`, which is not a marker, for file text in a prompt: an
-    exact copy is then not read as a citation. The spaces keep code valid (`a[ 1 ]`; `a(1)` would be a call). Code is
-    rewritten too, because the model may copy it without backticks. `[0]` is never a marker and stays. The model can
-    still write `[n]` itself: see `uncertain_markers`."""
+    exact copy is then not read as a citation. Code is rewritten too, because the model may copy it without backticks;
+    known cost: `a[1]` reads as the call `a(1)`, and an answer can show it so. `[0]` is never a marker and stays. The
+    model can still write `[n]` itself: see `uncertain_markers`."""
     return _MARKER.sub(lambda m: FILE_NUMBER_FORM.format(m.group(1)) if int(m.group(1)) >= 1 else m.group(), text)
 
 

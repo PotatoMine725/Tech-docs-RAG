@@ -155,17 +155,17 @@ def test_sentence_whose_only_bracket_is_in_code_counts_as_uncited():
 
 
 @pytest.mark.parametrize(("text", "expected"), [
-    ("see [3] and [12][4]", "see [ 3 ] and [ 12 ][ 4 ]"),
-    ("x = a[1] + b[i][2]", "x = a[ 1 ] + b[i][ 2 ]"),
-    ("`a[1]`\n```\nm[2]\n```", "`a[ 1 ]`\n```\nm[ 2 ]\n```"),  # code too: the model may copy it without backticks
+    ("see [3] and [12][4]", "see (3) and (12)(4)"),
+    ("x = a[1] + b[i][2]", "x = a(1) + b[i](2)"),
+    ("`a[1]`\n```\nm[2]\n```", "`a(1)`\n```\nm(2)\n```"),  # code too: the model may copy it without backticks
     ("a[0], [x], [1, 2], [1-3], [ 5 ]", "a[0], [x], [1, 2], [1-3], [ 5 ]"),  # never markers
 ])
-def test_neutralised_text_holds_no_marker_and_stays_readable(text, expected):
+def test_neutralised_text_holds_no_marker(text, expected):
     assert neutralise_markers(text) == expected
     assert extract_markers(neutralise_markers(text).replace("`", "")) == []
 
 
 def test_the_replacement_form_is_set_in_one_place(monkeypatch):
-    assert neutralise_markers("a [3] b[0]") == "a [ 3 ] b[0]"  # the shipped form
+    assert neutralise_markers("a [3] b[0]") == "a (3) b[0]"  # the shipped form
     monkeypatch.setattr(citations, "FILE_NUMBER_FORM", "(ref {})")
     assert neutralise_markers("a [3] b[0]") == "a (ref 3) b[0]"
