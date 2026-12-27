@@ -229,3 +229,21 @@ def test_reingest_cancelled_between_files_reports_the_rest_as_not_done(run, tmp_
     code, out, _ = run("reingest", project, *ids, "--json", cancel=cancel)
     assert code == 130 and json.loads(out)["files"][0]["result"] == "not_added"
     assert _json(run("list", project, "--json"))["files"][0]["status"] == "ready"  # not reached: unchanged
+
+
+def test_ask_marks_a_source_number_that_also_stands_in_the_file(run, tmp_path, monkeypatch):
+    _sent(monkeypatch, reply="Use exponential backoff [1].")
+    project = _create(run)
+    run("add", project, write(tmp_path, "retry.md", MARKDOWN.replace("backoff.", "backoff [1].")))
+    result = _json(run("ask", project, "How do I retry?", "--json"))
+    assert [(c["marker"], c["uncertain"]) for c in result["citations"]] == [(1, True)]
+    assert result["answer"] == "Use exponential backoff [1]." and result["no_source_cited"] is False
+    code, out, _ = run("ask", project, "How do I retry?")
+    assert code == 0 and "WARNING: source [1] may be wrong" in out
+    assert out.index("may be wrong") < out.index("Citations:") and "[1] retry.md" in out
+
+
+def test_an_ordinary_source_is_not_uncertain(run, two_files, monkeypatch):
+    _sent(monkeypatch, reply="Use exponential backoff [1].")
+    assert [c["uncertain"] for c in _json(run("ask", two_files, "How do I retry?", "--json"))["citations"]] == [False]
+    assert "may be wrong" not in run("ask", two_files, "How do I retry?")[1]

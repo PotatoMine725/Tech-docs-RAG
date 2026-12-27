@@ -169,3 +169,35 @@ def test_a_bare_number_in_brackets_gives_an_answer_without_a_source():
 def test_refusals_and_cited_answers_are_not_answers_without_a_source():
     assert not cites_no_source(_service(FakeLLM("Fact [1].")).ask("Q?"))
     assert not cites_no_source(_service(FakeLLM("[[INSUFFICIENT]]")).ask("Q?"))
+
+
+# --- a cited number that also stands as [n] in the file text -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("place", [
+    {"text": "The limit is 40 units [3].", "name": "Notes.pdf", "heading": ("Part",)},
+    {"text": "The limit is 40 units.", "name": "Notes [3].pdf", "heading": ("Part",)},
+    {"text": "The limit is 40 units.", "name": "Notes.pdf", "heading": ("Doc", "Part [3]")},
+    {"text": "Use `a[3]`.", "name": "Notes.pdf", "heading": ("Part",)},  # code: the model may copy it without backticks
+])
+def test_a_cited_number_that_stands_in_the_file_is_uncertain_and_the_citation_stays(place):
+    result = _service(FakeLLM("Forty [3]. Other [2]."), chunks=_bracketed(**place), neutralise=True).ask("Q?")
+    assert result.uncertain_markers == (3,)
+    assert [c.marker for c in result.citations] == [3, 2] and result.citations[0].source_id == "03"
+    assert result.answer == "Forty [3]. Other [2]."
+
+
+def test_a_bracketed_number_in_any_sent_passage_counts():
+    chunks = [*_bracketed("No number.", "Notes.pdf", ("Part",))[:4], make_chunk("05", 5, "Passage body 5 [1].", ("Doc",))]
+    assert _service(FakeLLM("Fact [1]."), chunks=chunks, neutralise=True).ask("Q?").uncertain_markers == (1,)
+    left_out = _service(FakeLLM("Fact [1]."), Meter(300), chunks=chunks, neutralise=True).ask("Q?")
+    assert left_out.dropped_passages and left_out.uncertain_markers == ()  # the model never saw passage 5
+
+
+def test_other_numbers_are_not_uncertain():
+    chunks = _bracketed("Bare 3, (3), [0], [3, 4] and [ 3 ].", "Notes 3.pdf", ("Part 3",))
+    assert _service(FakeLLM("Fact [3]."), chunks=chunks, neutralise=True).ask("Q?").uncertain_markers == ()
+
+
+def test_the_corpora_never_get_uncertain_markers():
+    assert _service(FakeLLM("Forty [3]."), chunks=_bracketed()).ask("Q?").uncertain_markers == ()

@@ -2,7 +2,8 @@
 
 Task: `docs/plans/upload-any-file-plan.md` §7.1, rows "U2" on citation markers and on the context budget.
 **State: built, tested offline, and run once against a real `llama-server` on 2026-12-27 (§5).** The token count is exact and the
-budget works. **One problem is still open: the live answer at 6,144 cited the wrong passage (§5.2).**
+budget works. **One problem is only partly solved: the live answer at 6,144 cited the wrong passage (§5.2). Such a source now gets a
+warning; a better replacement form is not chosen yet (§6).**
 No default changed: the context stays 4,096, the answer cap 512, the gate 0.5417.
 
 ## 1. The real answer limit
@@ -100,12 +101,13 @@ Likely cause: the model copied `905 litres [ 3 ]` from the file and removed the 
 shown at 4,096 has no marker. The raw replies were not saved, so this is an inference. With one question, how often it happens is
 unknown.
 
-**Proposed fix, not built (needs approval):**
+**Built after this run (offline):** when a cited number also stands as `[n]` in the stored text, a heading or the file name of a
+passage that was sent, `ask` warns that this source may be wrong, and `--json` marks the citation as `uncertain`. The citation is
+kept and no other passage is guessed. Upload projects only. In the live run above, the `[3]` would have been marked.
 
-1. Add a check that does not depend on the model: when a cited number also occurs as `[n]` in the file text that was sent, show a
-   notice that the source may be wrong.
-2. Try other forms for the prompt text, for example `(3)` outside code, on several questions with a live server, and save the raw
-   replies.
+How often it would show: on the recorded answers of the three `cf-eval` runs in §3, 3 of 87 answers with a source would have had
+the warning. In 7 of the 87, a passage held a `[1]` to `[5]`. A file with numbered references in brackets, such as a scientific
+paper, can trigger it much more often, also when the source is right; that has not been measured.
 
 ### 5.3 RAM and waiting time
 
@@ -124,7 +126,28 @@ The RAM figure is the server alone, without the app and the embedding model.
 tokens (interpolated) pass the 15 s limit even on this machine. At 4,096 only 1 of the 135 recorded prompts loses a passage (§3).
 Files with long passages lose more, as §5.1 shows. **The owner decides**; no default was changed.
 
-## 6. Tests
+## 6. Comparing replacement forms (rule written before any run; not run yet)
 
-Full suite, 2026-12-25, run in three parts (only documents changed after that, plus the live-check script): **1,368 passed, 1 skipped** (a non-Windows fallback), 0 failed; 1 Gemini test is
-deselected by default. The tests of the pinned corpora are among those that passed.
+Script: `scripts/experiments/file_number_forms.py` (needs the owner's approval to run). Context 4,096, the same low-end server
+flags as in §5, 10 generated questions (5 English, 5 Vietnamese; one code passage with `a[1]`), five short passages each, one
+reply per question and form: 50 answers. The number in the file is from 1 to 5 and never the rank of the right passage. Every
+raw reply is saved. Estimated time: about 5 minutes; no new question starts after 14 minutes.
+
+Forms: `[ 3 ]` (current), `(3)`, `[#3]`, `[ref 3]`, and no replacement as the baseline, which cannot be chosen.
+
+**Selection rule:**
+
+1. Fewest replies with a wrong source.
+2. If equal: most replies with the right source.
+3. A form with fewer correct answers than the current form is out. For the code question, only the unchanged expression is
+   correct (`a[1]` or `a[ 1 ]`; not `a(1)` or `a[#1]`).
+4. If still equal, the current form stays when it is among the best; otherwise the first in the order above.
+5. If any reply is missing, nothing is chosen.
+
+This is a small generated set, so the result is only indicative. The script also counts, without using them in the rule: wrong
+sources without a warning, answers without a source, refusals, and replies that show the replaced form to the user.
+
+## 7. Tests
+
+Full suite with the warning and the comparison script, 2026-12-27, run in three parts: **1,410 passed, 1 skipped** (a non-Windows
+fallback), 0 failed; 1 Gemini test is deselected by default. The tests of the pinned corpora are among those that passed.

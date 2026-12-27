@@ -31,6 +31,8 @@ JSON (--json), one document on stdout:
                        "project"; "note": null, or why a refusal may be wrong;
                        "answer_cut": true when the model stopped at its length limit, so the answer is incomplete;
                        "dropped_passages": [S], lowest ranks left out because the prompt would not fit the context;
+                       "citations[].uncertain": true when the same [n] also stands in the text, a heading or the name of
+                       a file that was used, so the model may have copied it from there;
                        "no_source_cited": true for an answer without a valid [n];
                        "retrieved_not_cited": [S], then the passages the model was given, else []
   P = {"id", "name", "created_at", "settings", "files", "chunks"}
@@ -121,7 +123,14 @@ def answer_checks(result: AnswerResult) -> dict:
             "retrieved_not_cited": [passage_dict(h) for h in result.retrieved] if no_source else []}
 
 
-def answer_notices(checks: dict, passages_sent: int) -> tuple[str, ...]:
+def answer_dict(result: AnswerResult, threshold: float) -> dict:
+    document = result_to_dict(result, "A", threshold)
+    for citation in document["citations"]:
+        citation["uncertain"] = citation["marker"] in result.uncertain_markers
+    return document
+
+
+def answer_notices(checks: dict, passages_sent: int, uncertain: tuple[int, ...] = ()) -> tuple[str, ...]:
     def listed(passages: list[dict]) -> list[str]:
         return [f"  rank {p['rank']}: {p['document_name']}" + (f" — {p['location']}" if p["location"] else "")
                 for p in passages]
@@ -131,6 +140,8 @@ def answer_notices(checks: dict, passages_sent: int) -> tuple[str, ...]:
     if dropped:
         lines += [f"WARNING: {len(dropped)} of {len(dropped) + passages_sent} passages did not fit the model's context "
                   "and were not used:", *listed(dropped)]
+    lines += [f"WARNING: source [{n}] may be wrong: [{n}] also stands in the text of your files, so the model may have "
+              "copied it from there. Check the passage yourself." for n in uncertain]
     if checks["no_source_cited"]:
         lines += ["WARNING: no source cited. The model did not say which passage the answer comes from; check it "
                   "yourself.", "Passages given to the model (retrieved, not cited):", *listed(checks["retrieved_not_cited"])]
@@ -272,8 +283,8 @@ class Command:
             threshold = service.threshold
         note = GATE_NOTE if result.insufficient_reason == "retrieval_gate" else None
         checks = answer_checks(result)
-        self.emit({**result_to_dict(result, "A", threshold), "project": library.paths.project_id, "note": note, **checks},
-                  render_text(result, "A", threshold, answer_notices(checks, len(result.retrieved)))
+        self.emit({**answer_dict(result, threshold), "project": library.paths.project_id, "note": note, **checks},
+                  render_text(result, "A", threshold, answer_notices(checks, len(result.retrieved), result.uncertain_markers))
                   + (f"Note: {note}\n" if note else ""))
         return 0
 

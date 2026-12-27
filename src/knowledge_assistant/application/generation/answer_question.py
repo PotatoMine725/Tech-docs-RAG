@@ -22,6 +22,7 @@ from knowledge_assistant.application.citation.citations import (
     count_uncited_sentences,
     extract_markers,
     resolve_citations,
+    uncertain_markers,
 )
 from knowledge_assistant.application.common.language import detect_language
 from knowledge_assistant.application.generation.prompt_builder import ANSWER_SCHEMA, PromptBuilder
@@ -110,6 +111,7 @@ class AnswerQuestion:
         self.threshold = threshold
         self._clock = clock
         self._meter = prompt_meter
+        self._file_numbers = getattr(prompt_builder, "neutralise_markers", False)  # upload projects only
 
     def _fitting_request(
         self, question: str, language: str, retrieved: tuple[RetrievedChunk, ...], schema: dict | None
@@ -178,5 +180,6 @@ class AnswerQuestion:
             retrieved=sent,
             dropped_passages=retrieved[len(sent):],
             answer_cut=response.cut,
+            uncertain_markers=uncertain_markers(citations, sent) if self._file_numbers else (),
             **common,
         )

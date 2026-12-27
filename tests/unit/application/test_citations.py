@@ -1,5 +1,6 @@
 import pytest
 
+from knowledge_assistant.application.citation import citations
 from knowledge_assistant.application.citation.citations import (
     count_uncited_sentences,
     excerpt,
@@ -162,3 +163,9 @@ def test_sentence_whose_only_bracket_is_in_code_counts_as_uncited():
 def test_neutralised_text_holds_no_marker_and_stays_readable(text, expected):
     assert neutralise_markers(text) == expected
     assert extract_markers(neutralise_markers(text).replace("`", "")) == []
+
+
+def test_the_replacement_form_is_set_in_one_place(monkeypatch):
+    assert neutralise_markers("a [3] b[0]") == "a [ 3 ] b[0]"  # the shipped form
+    monkeypatch.setattr(citations, "FILE_NUMBER_FORM", "(ref {})")
+    assert neutralise_markers("a [3] b[0]") == "a (ref 3) b[0]"

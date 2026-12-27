@@ -36,5 +36,7 @@ Status: decided for RAG-002 (2026-09-26). Code: `application/citation/citations.
   valid marker is shown with a "no source cited" notice and the passages the model was given, listed as retrieved, not as cited.
   Known limits: a bare number 1 to 5 that the model puts in brackets, or a `[ n ]` it copies without the spaces (likely seen in
   the live run of 2026-12-27), still looks like a valid marker and can point to the wrong passage.
+  When a cited number also stands as `[n]` in the text, a heading or the file name of a passage that was sent, the citation is
+  kept but marked as uncertain (`AnswerResult.uncertain_markers`), with a warning in the answer.
 - **Insufficient answers.** Citations built from the model's `cited_passages` are related content only; the GUI
   shows them as related (GUI-001-pre contract `related_only = AnswerResult.insufficient`).

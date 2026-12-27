@@ -121,8 +121,9 @@ Suggested order: U0 → U1 → U2 → U2a → U2b → U4 → U3 → U7 → U5 �
 ### 7.1 Proposed follow-ups from the gate check (2026-12-22)
 
 State 2026-12-27: the context-budget row is built and checked once with a live server; the reserve is 512 (a default, not an owner
-decision). The marker row is **not finished**: in the live run the model still cited a wrong passage, likely by copying a `[3]` from the file. Open
-for the owner: that fix, and context 4,096 or 6,144 ([report](../reports/2026-12-25-upload-context-budget.md)). The other rows are
+decision). The marker row is **not finished**: in the live run the model still cited a wrong passage, likely by copying a `[3]` from the file. Such
+a source now gets a warning; a better replacement form still has to be compared live. Open for the owner: that run, and context
+4,096 or 6,144 ([report](../reports/2026-12-25-upload-context-budget.md)). The other rows are
 not built.
 
 Source: [`docs/reports/2026-12-22-upload-gate-check.md`](../reports/2026-12-22-upload-gate-check.md). Decision: upload projects
