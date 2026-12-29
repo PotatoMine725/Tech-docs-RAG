@@ -124,6 +124,18 @@ def test_a_source_without_a_heading_is_cited_by_its_position(run, project, tmp_p
     assert (passage["location_type"], passage["location"]) == ("position", "characters 0-24")
 
 
+def test_text_before_the_first_heading_is_found_and_cited_by_its_position(run, project, tmp_path, monkeypatch):  # noqa: F811
+    _sent(monkeypatch, reply="Restart the pump [1][2].")
+    intro = "Restart the pump after an outage."
+    text = f"{intro}\n\n# Retry policy\n\nUse exponential backoff.\n"
+    run("add", project, write(tmp_path, "notes.md", text))
+    cited = {c["location"]: c for c in _json(run("ask", project, "Restart the pump?", "--json"))["citations"]}
+    assert set(cited) == {f"characters 0-{len(intro)}", "Retry policy"}
+    lead = cited[f"characters 0-{len(intro)}"]
+    assert (lead["location_type"], lead["excerpt"]) == ("position", intro)
+    assert cited["Retry policy"]["location_type"] == "heading"
+
+
 U1_FILE_KEYS = {"source_id", "sha256", "extension", "original_name", "size", "added_at", "status", "enabled",
                 "embedding_model_id", "reason", "chunk_count", "warnings"}
 

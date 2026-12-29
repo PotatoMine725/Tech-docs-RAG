@@ -23,6 +23,9 @@ a password to open is refused; one that opens without it, but restricts copying 
 A source without a heading is cited by its place in the converted text ("characters 0-812"; `location_type` "position").
 Files added before this existed stay searchable, with an empty location and no warnings, until you `reingest` them.
 
+Text before the first heading of a file is searchable too. In files added before this was fixed it cannot be found until you
+`reingest` them.
+
 Exit codes: 0 done (an "insufficient" answer and a file that was already there are still 0), 1 at least one file was
 refused or could not be read, 2 the answer model failed, 3 unusable model output, 4 setup, project or retrieval problem,
 130 cancelled.

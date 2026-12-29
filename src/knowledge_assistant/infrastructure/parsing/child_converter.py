@@ -6,6 +6,7 @@ checkout) and no API keys.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -19,7 +20,7 @@ from knowledge_assistant.core.exceptions import (
     UploadRejectedError,
 )
 from knowledge_assistant.core.interfaces.upload_converter import ConversionResult
-from knowledge_assistant.core.models import Document, ParsedDocument
+from knowledge_assistant.core.models import Document, ParsedDocument, SectionSpan
 from knowledge_assistant.infrastructure.parsing.child_limits import MB, ChildLimits
 from knowledge_assistant.infrastructure.parsing.markdown_normalizer import section_spans
 
@@ -28,6 +29,7 @@ MEMORY_MB = 1024  # provisional, see docs/architecture/ingestion-architecture.md
 CHILD_MODULE = "knowledge_assistant.infrastructure.parsing.conversion_child"
 _SRC = Path(__file__).resolve().parents[3]
 _POLL_S = 0.1
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
 class ChildProcessConverter:
@@ -99,7 +101,8 @@ class ChildProcessConverter:
         raise ConversionError(f"the file could not be converted ({result['reason']})")
 
     def to_document(self, document: Document, text: str) -> ParsedDocument:
-        return ParsedDocument(document=document, text=text, document_name=document.name, sections=section_spans(text))
+        return ParsedDocument(document=document, text=text, document_name=document.name,
+                              sections=_with_lead_text(text, section_spans(text)))
 
     def _environment(self) -> dict[str, str]:
         environment = {name: value for name, value in os.environ.items() if not name.upper().endswith("API_KEY")}
@@ -107,6 +110,15 @@ class ChildProcessConverter:
         if os.name == "nt":
             environment["__PYVENV_LAUNCHER__"] = sys.executable  # how the base interpreter finds this venv's packages
         return environment
+
+
+def _with_lead_text(text: str, sections: tuple[SectionSpan, ...]) -> tuple[SectionSpan, ...]:
+    """Uploads only: the text before the first heading becomes a section without a heading. The shared chunker starts at the
+    first section, so that text would not be searchable. Level 0 keeps it apart from every heading section. Comments alone
+    are not text: MarkItDown starts every slide deck with `<!-- Slide number: 1 -->`."""
+    if not sections or not _COMMENT.sub("", text[: sections[0].char_start]).strip():
+        return sections
+    return (SectionSpan((), 0, 1, 1, 0, sections[0].char_start), *sections)
 
 
 def _interpreter() -> str:

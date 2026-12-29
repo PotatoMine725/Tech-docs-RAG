@@ -86,4 +86,7 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
   stays `queued` or `failed` without index rows, and is removed when `reingest` finds the password.
 - **`position` citations (U2).** `UploadFiles` marks chunks without a heading path; the shared chunker and the corpora are
   unchanged. `build_citation` turns the chunk's offsets into the location.
+- **Text before the first heading.** `ChildProcessConverter.to_document` puts a level-0 section with an empty heading path in
+  front of the H1-H3 sections. The shared chunker, `section_spans` and the corpora are unchanged, so corpus 2 still leaves
+  such text out.
 - **Not built yet:** the heading-less fallback chunking (U2), the "passages are data" prompt (U2a), starting `llama-server` (U2b), page/slide/sheet (U3), the GUI (U4).
