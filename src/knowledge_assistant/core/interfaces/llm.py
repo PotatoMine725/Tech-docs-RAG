@@ -32,7 +32,27 @@ class LLMResponse:
     retry_wait_ms: float = 0.0
     throttle_wait_ms: float = 0.0
     time_to_first_token_ms: float | None = None  # local provider: the server's prompt-processing time; None = unknown
+    cut: bool = False  # the model stopped at the output limit, so the text ends mid-answer (llama.cpp; Gemini raises)
 
 
 class LLM(Protocol):
     def generate(self, request: LLMRequest) -> LLMResponse: ...
+
+
+@dataclass(frozen=True)
+class PromptSize:
+    """How a request fits the model's context, in tokens as the model's own tokenizer counts them."""
+
+    prompt_tokens: int  # the complete request as sent, chat template included
+    answer_reserve: int  # room kept for the answer
+    context_tokens: int
+
+    @property
+    def fits(self) -> bool:
+        return self.prompt_tokens + self.answer_reserve <= self.context_tokens
+
+
+class PromptMeter(Protocol):
+    def measure(self, request: LLMRequest) -> PromptSize:
+        """Exact, or an LLMError. Never an estimate."""
+        ...

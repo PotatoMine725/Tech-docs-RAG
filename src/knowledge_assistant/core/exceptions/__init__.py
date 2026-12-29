@@ -6,6 +6,10 @@ class ConfigurationError(KnowledgeAssistantError):
     """Required configuration (e.g. GEMINI_API_KEY) is missing."""
 
 
+class PromptTooLongError(ConfigurationError):
+    """Not even the best passage fits the model's context together with the answer reserve. Nothing was sent."""
+
+
 class ParserNotFoundError(KnowledgeAssistantError):
     """No parser registered for a document format."""
 

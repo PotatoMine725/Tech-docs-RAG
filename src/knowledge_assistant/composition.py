@@ -261,7 +261,7 @@ def open_upload_service(
             keywords.close()
 
 
-def _project_llm(provider: str) -> LLM:
+def _project_llm(provider: str) -> LlamaCppLLM:
     """The project's answer model. Only a server on this machine, reached without a proxy: anything else would send the
     question and the passages off the device (D14). `ensure_local` has already refused every other provider."""
     if provider != "llamacpp":
@@ -300,9 +300,10 @@ def open_project_answer_service(library: JsonUploadLibrary) -> Iterator[AnswerQu
                 Retriever(embedder, store, retrieval.top_k, retrieval.overfetch, keyword_index=keywords,
                           mode=settings.retrieval_mode, rrf_k=retrieval.rrf_k, source_ids=sources),
                 llm,
-                PromptBuilder.from_dir(answer.prompts_dir, settings.prompt_version),
+                PromptBuilder.from_dir(answer.prompts_dir, settings.prompt_version, neutralise_markers=True),
                 load_messages(answer.messages_path),
                 GATE_THRESHOLDS[settings.embedding_provider],
+                prompt_meter=llm,
             )
         finally:
             keywords.close()

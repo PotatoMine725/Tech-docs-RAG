@@ -1,7 +1,11 @@
+import pytest
+
+from knowledge_assistant.application.citation import citations
 from knowledge_assistant.application.citation.citations import (
     count_uncited_sentences,
     excerpt,
     extract_markers,
+    neutralise_markers,
     resolve_citations,
     split_sentences,
 )
@@ -145,3 +149,25 @@ def test_sentence_whose_only_bracket_is_in_code_counts_as_uncited():
     assert count_uncited_sentences("Always read the value through `args[1]` safely.") == 1
     assert count_uncited_sentences("Always read the value through args safely [1].") == 0
     assert count_uncited_sentences("The first slot is at index [0] in C#.") == 1
+
+
+# U2 PR 1: `[n]` in uploaded file text is rewritten in the prompt only, with the same rule that reads markers.
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("see [3] and [12][4]", "see (3) and (12)(4)"),
+    ("x = a[1] + b[i][2]", "x = a(1) + b[i](2)"),
+    ("`a[1]`\n```python\nm[2]\n```", "`a[1]`\n```python\nm[2]\n```"),  # code stays readable
+    ("~~~\nm[2]\n~~~", "~~~\nm[2]\n~~~"),
+    ("See [3], `a[1]`, [4].\n```\nm[2]\n```\nEnd [5].", "See (3), `a[1]`, (4).\n```\nm[2]\n```\nEnd (5)."),
+    ("a[0], [x], [1, 2], [1-3], [ 5 ]", "a[0], [x], [1, 2], [1-3], [ 5 ]"),  # never markers
+])
+def test_neutralised_text_holds_no_marker(text, expected):
+    assert neutralise_markers(text) == expected
+    assert extract_markers(neutralise_markers(text)) == []
+
+
+def test_the_replacement_form_is_set_in_one_place(monkeypatch):
+    assert neutralise_markers("a [3] b[0]") == "a (3) b[0]"  # the shipped form
+    monkeypatch.setattr(citations, "FILE_NUMBER_FORM", "(ref {})")
+    assert neutralise_markers("a [3] b[0]") == "a (ref 3) b[0]"

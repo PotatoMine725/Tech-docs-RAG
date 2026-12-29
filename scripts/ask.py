@@ -143,12 +143,13 @@ def _gate_score(result: AnswerResult) -> float:
     return result.retrieved[0].score if result.gate_score is None else result.gate_score
 
 
-def render_text(result: AnswerResult, arm: str, threshold: float) -> str:
+def render_text(result: AnswerResult, arm: str, threshold: float, notices: tuple[str, ...] = ()) -> str:
+    """`notices`: lines printed right under the answer (upload projects)."""
     llm = result.llm
     lines = [f"Question: {result.question}", f"Arm {arm} | language {result.language} | prompt {result.prompt_version}"]
     if _threshold(threshold) is None:
         lines.append("*** GATE OFF: diagnostic run, the retrieval gate is disabled. Never used for evaluation. ***")
-    lines += ["", "Answer:", result.answer, ""]
+    lines += ["", "Answer:", result.answer, "", *notices]
     if result.insufficient:
         lines.append(f"Insufficient information: yes ({result.insufficient_reason})")
     else:

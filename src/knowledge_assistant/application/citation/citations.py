@@ -8,10 +8,12 @@ never recorded (RAG-002 fix F1, owner decision).
 import re
 
 from knowledge_assistant.application.common.passage import passage_body
-from knowledge_assistant.core.models import HEADING_PATH_SEPARATOR, Citation, RetrievedChunk
+from knowledge_assistant.core.models import HEADING_PATH_SEPARATOR, AnswerResult, Citation, RetrievedChunk
 
 EXCERPT_CHARS = 300
 MIN_WORDS_FOR_FACT = 5  # shorter sentences are not counted by `count_uncited_sentences`
+
+FILE_NUMBER_FORM = "({})"  # how a file's own `[n]` is written in an upload project's prompt; the only place
 
 _MARKER = re.compile(r"\[(\d+)\]")
 _MARKER_WITH_SPACE = re.compile(r"[ \t]*\[(\d+)\]")
@@ -79,6 +81,25 @@ def _mask_non_markers(text: str) -> str:
     return "".join(chars)
 
 
+def neutralise_markers(text: str) -> str:
+    """The text with every citation marker `[n]` written in `FILE_NUMBER_FORM`, which is not one, for file text in a
+    prompt: an exact copy is then not read as a citation. Code (fences, inline backticks) and `[0]` are no markers and
+    stay, so `a[1]` does not become the call `a(1)`; code that lost its fences in conversion is prose here. The model
+    can still write `[n]` itself: see `uncertain_markers`."""
+    code = _code_spans(text)
+    return _MARKER.sub(
+        lambda m: FILE_NUMBER_FORM.format(m.group(1)) if _is_marker(m.start(), m.group(1), code) else m.group(), text)
+
+
+def uncertain_markers(citations: tuple[Citation, ...], sent: tuple[RetrievedChunk, ...]) -> tuple[int, ...]:
+    """The cited numbers that also stand as `[n]` (code included) in the stored text, heading or file name of a passage
+    that was sent: the model may have copied the number from the file instead of naming a passage."""
+    in_files = {int(number) for hit in sent
+                for text in (hit.chunk.document_name, *hit.chunk.heading_path, hit.chunk.display_text)
+                for number in _MARKER.findall(text)}
+    return tuple(c.marker for c in citations if c.marker in in_files)
+
+
 def excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
     """The first `limit` characters, cut back to the last word boundary. A verbatim prefix of the text (no ellipsis
     added), so it can be found in the chunk."""
@@ -139,6 +160,11 @@ def build_citation(hit: RetrievedChunk, marker: int) -> Citation:
         source_url=chunk.source_url or "",
         location_type=chunk.location_type,
     )
+
+
+def cites_no_source(result: AnswerResult) -> bool:
+    """An answer without any valid marker: to be shown with a "no source cited" notice (plan §6.2)."""
+    return not result.insufficient and not result.citations
 
 
 def resolve_citations(

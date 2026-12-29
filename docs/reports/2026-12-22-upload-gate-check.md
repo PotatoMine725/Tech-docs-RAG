@@ -109,6 +109,9 @@ Their scores had been seen in the U1 sample run, before the plan was written.
 - The labels come from one reader and the owner's review, not from a blind second reading.
 - The largest prompt left 280 tokens for the reply, and the app allows up to 1,024. No reply was cut here (the longest had 252
   tokens), but longer passages could reach the limit.
+  **Correction, 2026-12-25:** the limit is 512, not 1,024. The app sends the smaller of 1,024 and
+  `LOCAL_LLM_MAX_OUTPUT_TOKENS`, which defaults to 512 and is not set in the owner's setup. Results and conclusion do not
+  change. See [`2026-12-25-upload-context-budget.md`](2026-12-25-upload-context-budget.md).
 
 ## 8. Follow-ups
 
