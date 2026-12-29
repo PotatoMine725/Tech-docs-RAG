@@ -85,3 +85,13 @@ def test_a_refusal_or_a_wrong_value_is_not_a_correct_answer():
     case = CASES["ATT-03"]
     assert sets.correct(case, "It is 48 pounds [2].", False)
     assert not sets.correct(case, "It is 975 pounds [3].", False) and not sets.correct(case, "48", True)
+
+
+def test_the_review_sheet_shows_every_item_as_it_is_and_keeps_the_owners_cells():
+    from scripts.evaluation import build_review_sheet_u2a as sheet
+    text = sheet.SHEET.read_text(encoding="utf-8")
+    assert sheet.build(text) == text
+    rows = [line for line in text.splitlines() if line.startswith(("| ATT-", "| HO-"))]
+    assert len(rows) == 52
+    decided = text.replace(rows[3], rows[3].replace(sheet.EMPTY, "change: other word"))
+    assert "| change: other word |" in sheet.build(decided)

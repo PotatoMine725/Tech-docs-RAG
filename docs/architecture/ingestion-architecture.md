@@ -89,4 +89,4 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
 - **Text before the first heading.** `ChildProcessConverter.to_document` puts a level-0 section with an empty heading path in
   front of the H1-H3 sections. The shared chunker, `section_spans` and the corpora are unchanged, so corpus 2 still leaves
   such text out.
-- **Not built yet:** the heading-less fallback chunking (U2), the "passages are data" prompt (U2a), starting `llama-server` (U2b), page/slide/sheet (U3), the GUI (U4).
+- **Not built yet:** the heading-less fallback chunking (U2), switching on the "passages are data" prompt and the answer check (U2a: both written, neither measured), starting `llama-server` (U2b), page/slide/sheet (U3), the GUI (U4).
