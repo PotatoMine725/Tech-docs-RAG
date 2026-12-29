@@ -15,6 +15,14 @@ start yourself (LOCAL_LLM_MODEL, LLAMACPP_URL). There is no Gemini option, and a
 copies: `delete` removes the app's copy, never your file. Ctrl+C stops after the current step and leaves no half-indexed
 file; the stopped file is `queued` (finish it with `reingest`).
 
+`add`, `reingest` and `list` show the warnings of each file: PDF pages without text, garbled text (also the old Vietnamese
+fonts TCVN3 and VNI), images that were skipped and tables that became text. A warning never blocks a file and never changes
+its text; only a PDF without any text is not indexed (`needs_ocr`). The limits behind them are provisional. A PDF that needs
+a password to open is refused; one that opens without it, but restricts copying or printing, is accepted.
+
+A source without a heading is cited by its place in the converted text ("characters 0-812"; `location_type` "position").
+Files added before this existed stay searchable, with an empty location and no warnings, until you `reingest` them.
+
 Exit codes: 0 done (an "insufficient" answer and a file that was already there are still 0), 1 at least one file was
 refused or could not be read, 2 the answer model failed, 3 unusable model output, 4 setup, project or retrieval problem,
 130 cancelled.
@@ -37,7 +45,8 @@ JSON (--json), one document on stdout:
                        "retrieved_not_cited": [S], then the passages the model was given, else []
   P = {"id", "name", "created_at", "settings", "files", "chunks"}
   F = {"id", "name", "status", "enabled", "chunks", "size", "added_at", "reason", "needs_reindex", "warnings"}
-  S = {"rank", "document_name", "location", "excerpt", "source_id", "chunk_id"}
+  S = {"rank", "document_name", "location", "location_type", "excerpt", "source_id", "chunk_id"}
+  "location" is the heading path, or "characters <start>-<end>" (end not included) when "location_type" is "position".
 On failure: {"error": {"kind", "message"}}, kinds as in scripts/ask.py plus "upload".
 """
 import argparse
@@ -112,7 +121,7 @@ def outcome_dict(outcome: FileOutcome) -> dict:
 def passage_dict(hit: RetrievedChunk) -> dict:
     source = build_citation(hit, hit.rank)
     return {"rank": hit.rank, "document_name": source.document_name, "location": source.location,
-            "excerpt": source.excerpt, "source_id": source.source_id, "chunk_id": source.chunk_id}
+            "location_type": source.location_type, "excerpt": source.excerpt, "source_id": source.source_id, "chunk_id": source.chunk_id}
 
 
 def answer_checks(result: AnswerResult) -> dict:
@@ -293,8 +302,9 @@ def _file_line(file: dict) -> str:
     notes = [] if file["enabled"] else ["disabled"]
     notes += ["re-index needed: reingest it"] if file["needs_reindex"] else []
     notes += [file["reason"]] if file["reason"] else []
-    return f"  {file['id']}  {file['status']:<10} {file['chunks']:>5} chunks  {file['name']}" + \
+    line = f"  {file['id']}  {file['status']:<10} {file['chunks']:>5} chunks  {file['name']}" + \
         (f"  ({'; '.join(notes)})" if notes else "")
+    return "\n".join([line, *(f"      WARNING: {warning}" for warning in file["warnings"])])
 
 
 def _outcome_line(result: dict) -> str:

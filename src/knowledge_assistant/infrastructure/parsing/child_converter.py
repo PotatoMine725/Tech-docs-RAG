@@ -12,7 +12,12 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from knowledge_assistant.core.exceptions import ConversionError, NeedsOcrError, UploadCancelledError
+from knowledge_assistant.core.exceptions import (
+    ConversionError,
+    NeedsOcrError,
+    UploadCancelledError,
+    UploadRejectedError,
+)
 from knowledge_assistant.core.interfaces.upload_converter import ConversionResult
 from knowledge_assistant.core.models import Document, ParsedDocument
 from knowledge_assistant.infrastructure.parsing.child_limits import MB, ChildLimits
@@ -56,7 +61,8 @@ class ChildProcessConverter:
             process.wait()
             for stream in (process.stdin, process.stdout, process.stderr):
                 stream.close()
-        return ConversionResult(self._text(output, extension), seconds, peak)
+        result = self._result(output, extension)
+        return ConversionResult(result["text"], seconds, peak, tuple(result["warnings"]))
 
     def _wait(self, process: subprocess.Popen, cancelled: Callable[[], bool], start: float) -> bytes:
         first = b"go\n"
@@ -70,7 +76,7 @@ class ChildProcessConverter:
             except subprocess.TimeoutExpired:
                 first = None  # sent once; communicate() keeps the output it has read so far
 
-    def _text(self, output: bytes, extension: str) -> str:
+    def _result(self, output: bytes, extension: str) -> dict:
         try:
             result = json.loads(output)
         except ValueError:
@@ -78,10 +84,13 @@ class ChildProcessConverter:
                                   f"{self.memory_mb} MB of memory)") from None
         error = result.get("error")
         if error is None:
-            return result["text"]
+            return result
+        if error == "refused":
+            raise UploadRejectedError(result["code"], result["reason"])
         if error == "no_text":
             if extension == ".pdf":
-                raise NeedsOcrError("the PDF has no text (a scan?); it needs OCR, which is not available yet")
+                pages = f" on any of its pages ({result['pages']})" if result.get("pages") else ""
+                raise NeedsOcrError(f"the PDF has no text{pages}: a scan? It needs OCR, which is not available yet")
             raise ConversionError("no text found in the file")
         if error == "memory":
             raise ConversionError(f"the conversion needed more than {self.memory_mb} MB of memory and was stopped")

@@ -14,13 +14,16 @@ None of these values is measured. They are first guesses, to be tried on the fix
 | Pages warning | some pages, but not all, are without text; a truly blank page counts too | 1 page or more |
 | Lost characters | U+FFFD, or `(cid:n)` (a glyph the PDF reader could not name), as a share of the visible characters | at least 1% and at least 5 |
 | Private-use characters | symbol fonts; ordinary bullets use them too, so the limit is higher | at least 10% and at least 20 |
-| TCVN3 / VNI signature | words with letter pairs that old Vietnamese fonts leave behind, as a share of all words with a letter | at least 3% and at least 5 words |
+| TCVN3 / VNI signature | words with letter pairs that old Vietnamese fonts leave behind, as a share of all words with a letter | at least 3%, at least 5 words, and at least 3 different pairs or symbols |
 
 Not checked: a general "share of non-letter characters" (ADR D6 names it). Code, tables and formulas have a high share, so it would
 flag good files.
 
 Images and tables are counted and reported, never judged. Images are counted per PDF page, and from the Markdown for the other
 formats. Tables are counted in the Markdown of converted formats only (`.md` and `.txt` are not converted).
+
+Refined while writing the code, still before any run on corpus 2: the "3 different" condition was added, because one repeated
+symbol (an old LaTeX accent, a chemical notation) must not look like a Vietnamese font.
 
 ## 2. Expected result per fixture (written before the runs)
 

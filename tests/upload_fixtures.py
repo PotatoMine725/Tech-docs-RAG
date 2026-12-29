@@ -15,10 +15,6 @@ def pdf(*lines: str) -> bytes:
     return _pdf(list(lines))
 
 
-def encrypted_pdf() -> bytes:
-    return pdf("Secret").replace(b"/Root 1 0 R", b"/Root 1 0 R /Encrypt 9 0 R")
-
-
 def docx(*paragraphs) -> bytes:
     return _docx(paragraphs or (("Heading1", "Retry policy"), (None, "Use exponential backoff.")))
 
@@ -32,6 +28,52 @@ def pptx(title: str = "Retry policy", body: str = "Use exponential backoff.") ->
     buffer = io.BytesIO()
     deck.save(buffer)
     return buffer.getvalue()
+
+
+def picture_deck() -> bytes:
+    """One slide with a title, a picture and a 2 x 2 table."""
+    import struct
+    import zlib
+
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    def part(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    png = (b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0))
+           + part(b"IDAT", zlib.compress(b"\0\x80")) + part(b"IEND", b""))
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[5])
+    slide.shapes.title.text = "Retry limits"
+    slide.shapes.add_picture(io.BytesIO(png), Inches(1), Inches(2))
+    table = slide.shapes.add_table(2, 2, Inches(1), Inches(3), Inches(4), Inches(1)).table
+    for i, text in enumerate(("Service", "Attempts", "Mail", "five")):
+        table.cell(i // 2, i % 2).text = text
+    buffer = io.BytesIO()
+    deck.save(buffer)
+    return buffer.getvalue()
+
+
+def repack(package: bytes, change) -> bytes:
+    """The package with `change(name, data) -> (name, data)` applied to every part."""
+    with zipfile.ZipFile(io.BytesIO(package)) as source:
+        return zip_of(dict(change(name, source.read(name)) for name in source.namelist()))
+
+
+def renamed_main_part(package: bytes, name: str) -> bytes:
+    """`word/document.xml` -> `word/document2.xml` (as some Microsoft 365 exports do), with every reference to it."""
+    new = name + "2"
+    return repack(package, lambda part, data: (part.replace(f"/{name}.xml", f"/{new}.xml"),
+                                               data.replace(f"/{name}.xml".encode(), f"/{new}.xml".encode())))
+
+
+def main_part_target(package: bytes, target: str, mode: str = "") -> bytes:
+    """The package with another target for its main part in `_rels/.rels`."""
+    def change(part, data):
+        if part == "_rels/.rels":
+            data = data.replace(b'Target="word/document.xml"', f'Target="{target}"{mode}'.encode())
+        return part, data
+    return repack(package, change)
 
 
 def zip_of(files: dict[str, bytes]) -> bytes:

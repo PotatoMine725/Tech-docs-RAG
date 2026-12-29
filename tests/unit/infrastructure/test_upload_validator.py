@@ -5,7 +5,19 @@ from knowledge_assistant.core.exceptions import UploadRejectedError
 from knowledge_assistant.infrastructure.parsing import upload_validator
 from knowledge_assistant.infrastructure.parsing.registry import default_registry
 from knowledge_assistant.infrastructure.parsing.upload_validator import ALLOWED_EXTENSIONS, FileUploadValidator
-from tests.upload_fixtures import OLE_HEADER, TIER_A, docx, encrypted_pdf, pdf, pptx, write, zip_of
+from tests.pdf_fixtures import make_pdf
+from tests.upload_fixtures import (
+    OLE_HEADER,
+    TIER_A,
+    docx,
+    main_part_target,
+    pdf,
+    pptx,
+    renamed_main_part,
+    repack,
+    write,
+    zip_of,
+)
 
 
 def _reject(tmp_path, name, data) -> UploadRejectedError:
@@ -57,8 +69,20 @@ REFUSED = {
     "pptx_as_docx": ("a.docx", pptx(), "content_mismatch", ".docx"),
     "docx_as_pptx": ("a.pptx", docx(), "content_mismatch", ".pptx"),
     "password_docx": ("a.docx", OLE_HEADER + b"\0" * 600, "encrypted", "password"),
-    "encrypted_pdf": ("a.pdf", encrypted_pdf(), "encrypted", "password"),
     "damaged_docx": ("a.docx", docx()[:300], "content_mismatch", ".docx"),
+    "renamed_pptx_as_docx": ("a.docx", renamed_main_part(pptx(), "presentation"), "content_mismatch", ".docx"),
+    "main_part_outside": ("a.docx", main_part_target(docx(), "../word/document.xml"), "content_mismatch", ".docx"),
+    "main_part_far_outside": ("a.docx", main_part_target(docx(), "word/../../x.xml"), "content_mismatch", ".docx"),
+    "main_part_drive": ("a.docx", main_part_target(docx(), "file:///C:/x.xml"), "content_mismatch", ".docx"),
+    "main_part_external": ("a.docx", main_part_target(docx(), "word/document.xml", ' TargetMode="External"'),
+                           "content_mismatch", ".docx"),
+    "main_part_missing": ("a.docx", main_part_target(docx(), "word/none.xml"), "content_mismatch", ".docx"),
+    "broken_rels": ("a.docx", repack(docx(), lambda n, d: (n, b"<x" if n == "_rels/.rels" else d)),
+                    "content_mismatch", ".docx"),
+    "huge_rels": ("a.docx", repack(docx(), lambda n, d: (n, d + b" " * 2_000_000 if n == "_rels/.rels" else d)),
+                  "content_mismatch", ".docx"),
+    "rels_with_a_dtd": ("a.docx", repack(docx(), lambda n, d: (n, d.replace(b"<Relationships", b"<!DOCTYPE x><Relationships", 1)
+                                                               if n == "_rels/.rels" else d)), "content_mismatch", ".docx"),
 }
 
 
@@ -70,9 +94,19 @@ def test_refusals_have_their_own_code_and_a_clear_message(tmp_path, case):
     assert words in str(error)
 
 
-def test_the_word_encrypt_in_a_pdf_text_is_not_encryption(tmp_path):
-    path = write(tmp_path, "a.pdf", pdf("The /Encrypt key"))
-    assert FileUploadValidator().validate(path).extension == ".pdf"
+def test_pdf_protection_is_not_judged_here(tmp_path):
+    """Only opening the PDF tells whether it needs a password; the conversion child does that."""
+    for data in (pdf("The /Encrypt 12 0 R key"), make_pdf(("x",), owner="o"), make_pdf(("x",), user="u")):
+        assert FileUploadValidator().validate(write(tmp_path, "a.pdf", data)).extension == ".pdf"
+
+
+@pytest.mark.parametrize("name, data", [
+    ("a.docx", renamed_main_part(docx(), "document")), ("a.pptx", renamed_main_part(pptx(), "presentation")),
+    ("a.docx", main_part_target(docx(), "/word/document.xml")), ("a.docx", main_part_target(docx(), "./word/document.xml")),
+    ("a.docx", repack(docx(), lambda n, d: ("other.xml" if n == "_rels/.rels" else n, d))),
+], ids=["docx", "pptx", "absolute", "dotted", "no_rels"])
+def test_the_main_part_is_found_through_the_package_relationships(tmp_path, name, data):
+    assert FileUploadValidator().validate(write(tmp_path, name, data)).extension == name[1:]
 
 
 def test_files_over_the_size_limit_are_refused(tmp_path, monkeypatch):

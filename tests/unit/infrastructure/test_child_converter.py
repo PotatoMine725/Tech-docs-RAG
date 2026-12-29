@@ -10,11 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from knowledge_assistant.core.exceptions import ConversionError, NeedsOcrError, UploadCancelledError
+from knowledge_assistant.core.exceptions import ConversionError, NeedsOcrError, UploadCancelledError, UploadRejectedError
 from knowledge_assistant.core.models import Document
 from knowledge_assistant.infrastructure.chunking.factory import load_arm
 from knowledge_assistant.infrastructure.parsing.child_converter import ChildProcessConverter
-from tests.upload_fixtures import TIER_A, docx, pdf, write, zip_of
+from tests.pdf_fixtures import make_pdf
+from tests.upload_fixtures import TIER_A, docx, pdf, pptx, renamed_main_part, write, zip_of
 
 ROOT = Path(__file__).resolve().parents[3]
 windows_only = pytest.mark.skipif(os.name != "nt", reason="the Job Object cap is Windows only")
@@ -105,6 +106,34 @@ def test_a_pdf_without_text_needs_ocr_and_other_formats_fail(tmp_path):
 def test_a_damaged_file_is_a_conversion_error(tmp_path):
     with pytest.raises(ConversionError):
         ChildProcessConverter().convert(write(tmp_path, "a.pdf", b"%PDF-1.4\ngarbage"), ".pdf", never)
+
+
+@pytest.mark.parametrize("aes", [False, True], ids=["rc4", "aes128"])
+def test_only_a_pdf_that_needs_a_password_to_open_is_refused(tmp_path, aes):
+    opened = ChildProcessConverter().convert(write(tmp_path, "o.pdf", make_pdf(("Use backoff.",), owner="boss", aes=aes)),
+                                             ".pdf", never)
+    assert "Use backoff." in opened.text and opened.warnings == ()
+    with pytest.raises(UploadRejectedError) as caught:
+        ChildProcessConverter().convert(write(tmp_path, "u.pdf", make_pdf(("x",), user="secret", aes=aes)), ".pdf", never)
+    assert caught.value.code == "encrypted" and "encrypted or password-protected" in str(caught.value)
+
+
+def test_a_pdf_about_encryption_is_not_encrypted(tmp_path):
+    text = ChildProcessConverter().convert(write(tmp_path, "a.pdf", pdf("/Encrypt 12 0 R")), ".pdf", never).text
+    assert "/Encrypt 12 0 R" in text
+
+
+def test_a_damaged_protection_entry_is_a_conversion_error_not_a_password(tmp_path):
+    broken = pdf("x").replace(b"/Root 1 0 R", b"/Root 1 0 R /Encrypt 9 0 R")
+    with pytest.raises(ConversionError):
+        ChildProcessConverter().convert(write(tmp_path, "a.pdf", broken), ".pdf", never)
+
+
+def test_an_office_file_with_a_renamed_main_part_converts(tmp_path):
+    for name, data in {"a.docx": renamed_main_part(docx(), "document"),
+                       "a.pptx": renamed_main_part(pptx(), "presentation")}.items():
+        path = write(tmp_path, name, data)
+        assert "exponential backoff" in ChildProcessConverter().convert(path, path.suffix, never).text
 
 
 # --- the process ----------------------------------------------------------------------------------------------------

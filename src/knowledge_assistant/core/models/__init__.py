@@ -77,12 +77,12 @@ class RetrievedChunk:
 class Citation:
     source_id: str
     document_name: str
-    location: str  # heading path (ADR-0003 D5); never a page number
+    location: str  # heading path (ADR-0003 D5), or "characters <start>-<end>" of the text for `position`
     excerpt: str  # original English chunk text (ADR-0003 D9)
     chunk_id: str
     marker: int  # the [n] passage number in the prompt and the answer (1..k)
     source_url: str  # "" when the document has none (all 24 accepted documents have one)
-    location_type: str = "heading"  # extensible: heading | position (documents without headings)
+    location_type: str = "heading"  # heading | position (uploads: a chunk without a heading, ADR-0011 D8)
 
 
 @dataclass(frozen=True)

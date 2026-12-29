@@ -5,6 +5,7 @@
 Rules this module keeps:
 - `ready` in the manifest is the commit point (D9). It is written last when a file is indexed, and taken away first when
   a file is deleted or re-ingested, so a crash can never leave a searchable file with missing chunks.
+- A file refused by the converter (a PDF that needs a password) leaves nothing: no copy, no entry, no chunks.
 - A stopped or failed file leaves no chunks. A cancelled or crashed one goes back to `queued` (provisional, U4).
 - Ids are read from the manifest after they are assigned, never computed again (D3).
 - Old vectors are removed from the collection of the model that made them, which may not be the active one (D10).
@@ -157,11 +158,7 @@ class UploadFiles:
 
     def delete(self, source_id: str) -> LibraryFile:
         """Remove the chunks, the converted text, the app's copy and the entry; the user's original is not touched."""
-        file = self._save(replace(self._file(source_id), status=FileStatus.INDEXING, reason="being deleted"))
-        self._remove_chunks(file)
-        self._library.delete_content(file)
-        self._library.remove_file(source_id)
-        return file
+        return self._delete(self._file(source_id))
 
     def set_enabled(self, source_id: str, enabled: bool) -> LibraryFile:
         return self._save(replace(self._file(source_id), enabled=enabled))
@@ -196,11 +193,15 @@ class UploadFiles:
             self._progress(UploadProgress(name, "converting"))
             converted = self._converter.convert(self._library.library_path(file), file.extension, self._cancelled)
             self._library.write_converted(file, converted.text)
+            file = replace(file, warnings=converted.warnings)  # saved with the next status
             chunks = self._chunks(file)
             file = self._save(replace(file, status=FileStatus.INDEXING, embedding_model_id=self._embedder.model_id))
             self._index(file, chunks)
         except UploadCancelledError as error:
             return self._outcome(self._stop(file, FileStatus.QUEUED, "cancelled"), converted, str(error), "cancelled")
+        except UploadRejectedError as error:
+            self._delete(file)
+            return FileOutcome(name, "refused", f"{name}: {error}", code=error.code)
         except ConfigurationError:
             self._stop(file, FileStatus.QUEUED, "stopped by a setup problem; reingest the file when it is fixed")
             raise
@@ -214,13 +215,14 @@ class UploadFiles:
         return self._outcome(file, converted)
 
     def _chunks(self, file: LibraryFile) -> list[DocumentChunk]:
-        """Chunked from the stored text, read back, so every offset is an offset into the file the user can open."""
+        """Chunked from the stored text, read back, so every offset is an offset into the file the user can open. A chunk
+        without a heading is cited by its position (ADR-0011 D8); the shared chunker keeps `heading` for the corpora."""
         document = self._converter.to_document(Document(file.source_id, file.original_name),
                                                self._library.read_converted(file))
         chunks = self._chunker.chunk(document)
         if not chunks:
             raise ConversionError("the file has headings only, no text to index")
-        return chunks
+        return [chunk if chunk.heading_path else replace(chunk, location_type="position") for chunk in chunks]
 
     def _index(self, file: LibraryFile, chunks: list[DocumentChunk]) -> None:
         name, total = file.original_name, len(chunks)
@@ -250,6 +252,13 @@ class UploadFiles:
         self._library.save_file(file)
         return file
 
+    def _delete(self, file: LibraryFile) -> LibraryFile:
+        file = self._save(replace(file, status=FileStatus.INDEXING, reason="being deleted"))
+        self._remove_chunks(file)
+        self._library.delete_content(file)
+        self._library.remove_file(file.source_id)
+        return file
+
     def _stop(self, file: LibraryFile, status: FileStatus, reason: str) -> LibraryFile:
         """Chunks first, status after: if this fails, the file is still marked as unfinished and `recover` retries."""
         self._remove_chunks(file)
@@ -274,5 +283,5 @@ class UploadFiles:
                     "have not been measured",) \
             if total >= CHUNK_WARNING else ()
         return FileOutcome(file.original_name, result or file.status.value, message or file.reason or "", file,
-                           warnings=warnings, seconds=converted.seconds if converted else None,
+                           warnings=file.warnings + warnings, seconds=converted.seconds if converted else None,
                            peak_memory_mb=converted.peak_memory_mb if converted else None)
