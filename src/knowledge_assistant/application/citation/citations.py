@@ -153,7 +153,8 @@ def build_citation(hit: RetrievedChunk, marker: int) -> Citation:
     return Citation(
         source_id=chunk.source_id,
         document_name=chunk.document_name,
-        location=HEADING_PATH_SEPARATOR.join(chunk.heading_path),
+        location=f"characters {chunk.char_start}-{chunk.char_end}" if chunk.location_type == "position"
+        else HEADING_PATH_SEPARATOR.join(chunk.heading_path),
         excerpt=excerpt(passage_body(chunk)),
         chunk_id=chunk.chunk_id,
         marker=marker,

@@ -8,14 +8,17 @@ Status: decided for RAG-002 (2026-09-26). Code: `application/citation/citations.
 
 ## Requirements
 - Chunk citations use `location_type = heading` and the heading path (ADR-0003 D5/D6).
-- Uploaded files may also use page, slide, sheet or position locations, and their excerpts stay in the file's own language: see ADR-0011 D8 (not built yet).
+- Uploaded files (ADR-0011 D8): a chunk without a heading uses `location_type = position`; its location is the character range
+  in the converted `.md`, written `characters <start>-<end>` (0-based, end not included). A chunk with a heading keeps
+  `heading`. Corpus chunks, and files indexed before U2, keep `heading` even when the path is empty. Page, slide and sheet
+  locations are not built yet (U3). Excerpts stay in the file's own language.
 - Excerpts stay in the original English, even when the answer is Vietnamese (ADR-0003 D9).
 - On an insufficient answer, citations are optional and point only to related content; they must not be presented as supporting an answer (owner decision D2, 2026-09-24).
 
 ## Format (RAG-002)
-- `Citation` fields: `source_id`, `document_name`, `location` (heading path joined with " > "), `excerpt`, `chunk_id`,
+- `Citation` fields: `source_id`, `document_name`, `location` (heading path joined with " > ", or the character range), `excerpt`, `chunk_id`,
   `marker` (the passage number n), `source_url` ("" if the document has none; all 24 accepted documents have one),
-  `location_type` ("heading").
+  `location_type` ("heading" or "position").
 - **Markers.** The answer cites passage n with `[n]` (e.g. `[2]` or `[2][3]`), n = rank in the retrieved list (1..k).
   A marker or `cited_passages` number outside 1..k is removed from the text and recorded in
   `AnswerResult.dropped_markers`.

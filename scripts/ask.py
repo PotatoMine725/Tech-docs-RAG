@@ -26,7 +26,7 @@ is one element of the list). A test keeps this list equal to what result_to_dict
   citations                     list         may be empty
   citations[].marker            int          the [n] number in the answer
   citations[].document_name     str
-  citations[].location          str          heading path, never a page number
+  citations[].location          str          heading path; uploads without headings: "characters 0-812"
   citations[].location_type     str          "heading" | "position"
   citations[].excerpt           str          original English passage prefix, at most 300 characters
   citations[].source_id         str

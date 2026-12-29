@@ -2,8 +2,8 @@
 
     python -m knowledge_assistant.infrastructure.parsing.conversion_child <file> <extension> <memory cap in bytes>
 
-It waits for one line on stdin (the parent sends it once the memory cap is in place), checks the cap, converts, and
-writes one JSON object to the original stdout. Everything libraries print goes to stderr instead. Parsers are imported
+It waits for one line on stdin (the parent sends it once the memory cap is in place), checks the cap, converts, runs
+the quality checks and writes one JSON object to the original stdout. Everything libraries print goes to stderr instead. Parsers are imported
 after the check. Nothing here may import ChromaDB, PySide6, a provider or a model.
 """
 import json
@@ -50,15 +50,20 @@ def _reason(error: BaseException) -> str:
 
 
 def _run(convert: Callable[[str, str], str], arguments: list[str]) -> dict:
-    from knowledge_assistant.core.exceptions import NoTextExtractedError
+    from knowledge_assistant.core.exceptions import NoTextExtractedError, UploadRejectedError
+    from knowledge_assistant.infrastructure.parsing.quality_checks import convert_with_checks
 
     path, extension, memory_bytes = arguments
     if not apply_in_child(int(memory_bytes)):
         return {"error": "no_cap"}
     try:
-        return {"text": convert(path, extension)}
-    except NoTextExtractedError:
-        return {"error": "no_text"}
+        text, warnings = convert_with_checks(convert, path, extension, _out_of_memory)
+        return {"text": text, "warnings": warnings}
+    except UploadRejectedError as error:
+        return {"error": "refused", "code": error.code, "reason": str(error)}
+    except NoTextExtractedError as error:  # from the page check: the number of pages; from the converter: a message
+        pages = error.args[0] if error.args else None
+        return {"error": "no_text", "pages": pages if isinstance(pages, int) else None}
     except Exception as error:
         return {"error": "memory"} if _out_of_memory(error) else {"error": "failed", "reason": _reason(error)}
 

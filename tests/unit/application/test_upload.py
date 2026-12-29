@@ -22,6 +22,7 @@ from knowledge_assistant.core.exceptions import (
     NeedsOcrError,
     UploadCancelledError,
     UploadError,
+    UploadRejectedError,
 )
 from knowledge_assistant.core.interfaces.upload_converter import ConversionResult
 from knowledge_assistant.core.models import ParsedDocument
@@ -37,6 +38,7 @@ class FakeConverter:
 
     def __init__(self) -> None:
         self.calls = 0
+        self.warnings = ()
 
     def convert(self, path, extension, cancelled):
         self.calls += 1
@@ -45,9 +47,11 @@ class FakeConverter:
             raise ConversionError("damaged")
         if text.startswith("OCR"):
             raise NeedsOcrError("needs OCR")
+        if text.startswith("PASSWORD"):
+            raise UploadRejectedError("encrypted", "needs a password")
         if text.startswith("CANCEL") or cancelled():
             raise UploadCancelledError("cancelled")
-        return ConversionResult(text, 0.5, 80.0)
+        return ConversionResult(text, 0.5, 80.0, self.warnings)
 
     def to_document(self, document, text):
         return ParsedDocument(document=document, text=text, document_name=document.name)
@@ -204,6 +208,54 @@ def test_the_chunk_warning_does_not_block(bench, monkeypatch):
     assert bench.add("a.txt", "1\n2").warnings == ()
     outcome = bench.add("b.txt", "3")
     assert outcome.result == "ready" and "3 chunks" in outcome.warnings[0]
+
+
+def _nothing_stored(bench) -> bool:
+    paths = bench.library.paths
+    return (bench.files == () and not list(paths.library.iterdir()) and not list(paths.converted.iterdir())
+            and bench.indexed() == set())
+
+
+def test_a_file_refused_while_converting_leaves_nothing_and_the_others_continue(bench):
+    outcomes = bench.use_case.add([write(bench.tmp_path, "locked.txt", "PASSWORD"), write(bench.tmp_path, "b.txt", "ok")])
+    assert [(o.result, o.code, o.file is None) for o in outcomes] == [("refused", "encrypted", True), ("ready", None, False)]
+    assert outcomes[0].message == "locked.txt: needs a password"
+    bench.use_case.delete(bench.files[0].source_id)
+    assert _nothing_stored(bench)
+    assert (bench.tmp_path / "locked.txt").exists()
+
+
+def test_a_cancelled_file_refused_on_reingest_leaves_nothing(bench):
+    bench.cancel = False
+    bench.on_event = lambda event: setattr(bench, "cancel", event.stage == "converting")
+    real = bench.converter.convert
+    bench.converter.convert = lambda path, extension, cancelled: (_ for _ in ()).throw(UploadCancelledError("cancelled"))
+    assert bench.add("locked.txt", "PASSWORD").result == "cancelled"
+    bench.converter.convert, bench.on_event, bench.cancel = real, lambda event: None, False
+    assert bench.files[0].status is FileStatus.QUEUED and bench.indexed() == set()
+    assert bench.use_case.reingest(bench.files[0].source_id).result == "refused"
+    assert _nothing_stored(bench)
+
+
+def test_quality_warnings_are_saved_shown_and_replaced_by_reingest(bench, monkeypatch):
+    monkeypatch.setattr(upload, "CHUNK_WARNING", 1)
+    bench.converter.warnings = ("1 image skipped",)
+    outcome = bench.add("a.txt", "a")
+    assert bench.files[0].warnings == ("1 image skipped",)  # the project warning is not about this file
+    assert outcome.warnings[0] == "1 image skipped" and len(outcome.warnings) == 2
+    bench.converter.warnings = ()
+    bench.use_case.reingest(outcome.file.source_id)
+    assert bench.files[0].warnings == ()
+
+
+def test_a_chunk_without_a_heading_is_stored_with_its_position(bench, monkeypatch):
+    chunks = [make_chunk("x", 0, "a", heading_path=()), make_chunk("x", 1, "b")]
+    monkeypatch.setattr(LineChunker, "chunk", lambda self, document: chunks)
+    seen, real = [], bench.keywords.upsert
+    monkeypatch.setattr(bench.keywords, "upsert", lambda batch: seen.extend(batch) or real(batch))
+    bench.add("a.txt", "a\nb")
+    assert [c.location_type for c in seen] == ["position", "heading"]
+    assert seen[0] == replace(chunks[0], location_type="position") and seen[1] == chunks[1]
 
 
 # --- cancel and crash -----------------------------------------------------------------------------------------------

@@ -20,7 +20,7 @@ Current corpus is Markdown, so MarkItDown is needed only once other formats are 
 - Output: raw `ParsedDocument` (`normalized=False`) with LF line endings, `document_name` = the converter's title (HTML `<title>`) or `Document.name`, and `sections` from `section_spans` (the same H1–H3 spans the normalizer computes). The ADR-0003 D1 `MarkdownNormalizer` is **not** applied: it requires the web-export page frame (wrapper H1 + page H1) and raises on anything else. So for converted files the flow is `file -> ParserRegistry -> MarkItDownParser -> ParsedDocument -> Chunker`.
 - Why direct converters: the `MarkItDown` front end guesses the converter from the content and returned a damaged `.docx`, a zip renamed `.docx` and a header-only `.pdf` as plain text. The format's own converter raises instead.
 - `DocumentParseError` (with `#<source_id>`) for: unknown extension, missing file ("file not found"), directory ("not a file"), any converter error (also a missing `markitdown` install), and a conversion with no text ("no text extracted", e.g. a scanned PDF) so no document silently yields 0 chunks. A leading BOM is dropped; the title's whitespace is collapsed.
-- Known limits: plain PDF text has no Markdown headings, so it has no sections and chunks get an empty heading path (`location_type` stays `heading`; the `position` type of `Citation` is not produced yet). Conversion quality of real PDFs/tables is unchecked (no such inputs in the corpus).
+- Known limits: plain PDF text has no Markdown headings, so it has no sections and chunks get an empty heading path (`location_type` stays `heading` for the corpora; uploads get `position`, see below). Conversion quality of real PDFs/tables is unchecked (no such inputs in the corpus).
 
 ## Implemented (INGEST-001)
 - `infrastructure/parsing/markdown_parser.py` reads the file unchanged (line endings kept); `registry.default_registry()` maps `.md`/`.markdown` to it.
@@ -49,6 +49,7 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
 | Use case: add, delete, re-ingest, enable, cancel, crash recovery | `application/ingestion/upload.py` |
 | Contracts | `core/interfaces/upload_{validator,library,converter}.py`, `core/models/upload.py` |
 | Validation (extension + content) | `infrastructure/parsing/upload_validator.py` |
+| Quality checks and warnings (U2) | `infrastructure/parsing/quality_checks.py`, run in the conversion child |
 | Conversion process and its limits | `infrastructure/parsing/{child_converter,conversion_child,child_limits}.py` |
 | Library, manifest, project lock | `infrastructure/persistence/{upload_library,project_lock}.py` |
 | Paths | `config.get_project_paths` |
@@ -75,5 +76,14 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
   MarkItDown guesses the encoding of `.txt` files. The option is off for the corpora, so their text does not change.
 - **Privacy (D14).** Providers, retrieval mode and prompt come from the manifest. A manifest that names Gemini is refused.
   `LLAMACPP_URL` must be on this machine, and the request ignores a configured HTTP proxy.
-- **Not built yet:** quality checks and `position` citations (U2: a file without headings is cited with an empty
-  location), the "passages are data" prompt (U2a), starting `llama-server` (U2b), page/slide/sheet (U3), the GUI (U4).
+- **Quality checks (U2).** For a PDF the child first reads every page with pdfminer.six, the engine MarkItDown uses: it
+  refuses a file that needs a password, stops at a scan (`needs_ocr`) before converting it, and counts pages and images. Then
+  it converts and checks the text. The page check took 4.6 of 11.5 s for the longest
+  corpus-2 PDF (233 pages). If the page check
+  itself fails, the file is still converted, with a warning that says so.
+- **A refusal by the child stores nothing.** The file is already copied and listed when the child opens it, so the use case
+  removes the copy, the entry and any chunk again, in the order of a delete. A file cancelled or timed out before that point
+  stays `queued` or `failed` without index rows, and is removed when `reingest` finds the password.
+- **`position` citations (U2).** `UploadFiles` marks chunks without a heading path; the shared chunker and the corpora are
+  unchanged. `build_citation` turns the chunk's offsets into the location.
+- **Not built yet:** the heading-less fallback chunking (U2), the "passages are data" prompt (U2a), starting `llama-server` (U2b), page/slide/sheet (U3), the GUI (U4).

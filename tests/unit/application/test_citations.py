@@ -171,3 +171,17 @@ def test_the_replacement_form_is_set_in_one_place(monkeypatch):
     assert neutralise_markers("a [3] b[0]") == "a (3) b[0]"  # the shipped form
     monkeypatch.setattr(citations, "FILE_NUMBER_FORM", "(ref {})")
     assert neutralise_markers("a [3] b[0]") == "a (ref 3) b[0]"
+
+
+def test_a_position_is_a_character_range_and_an_empty_heading_stays_empty():
+    """Corpus chunks and files indexed before U2 are `heading`, even without a heading (ADR-0011 D8)."""
+    from dataclasses import replace
+
+    from knowledge_assistant.application.citation.citations import build_citation
+    from knowledge_assistant.core.models import RetrievedChunk
+
+    chunk = replace(make_chunk(text="Body.", heading_path=()), char_start=120, char_end=125)
+    old = build_citation(RetrievedChunk(chunk, 1, 0.9), 1)
+    new = build_citation(RetrievedChunk(replace(chunk, location_type="position"), 1, 0.9), 1)
+    assert (old.location_type, old.location) == ("heading", "")
+    assert (new.location_type, new.location) == ("position", "characters 120-125")

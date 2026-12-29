@@ -15,13 +15,22 @@ Status: decisions accepted (ADR-0002, ADR-0003). Parsing (Markdown) and normaliz
   `scripts/ingestion/upload.py`):
   - Accepted: `.md .markdown .txt .html .htm .pdf .docx .pptx`, by extension **and** content, up to 100 MB (an Office file
     up to 512 MB unpacked, provisional). Text must be UTF-8. Refused with their own message, and nothing stored: legacy
-    Office, archives, encrypted or password-protected files, empty files, content that does not match the extension.
-  - A PDF without any text gets `needs_ocr`; another format without text, or with headings only, gets `failed`.
+    Office, archives, password-protected Office files, PDFs that need a password to open, empty files, content that does not
+    match the extension. A PDF with only an owner password is accepted (owner decision 2026-12-25). The main part of a
+    `.docx`/`.pptx` is the one `_rels/.rels` names; a target outside the package is refused.
+  - A PDF without text on any page (also a scan with only a stamp or page number) gets `needs_ocr`; another format without text, or with headings only, gets `failed`.
   - The stored Markdown is LF, NFC, without BOM, and is exactly the text that is chunked (arm A only). NUL characters and
     lone surrogates, which UTF-8 storage cannot hold, become U+FFFD.
   - Citations show the original file name. Search covers only files that are `ready`, enabled, and indexed with the
     current embedding model.
-  - Not built: quality warnings and `position` citations (U2), page/slide/sheet (U3), `.xlsx .csv .epub` (U5), OCR (U6).
+  - Quality warnings (U2, limits provisional, `docs/reports/2026-12-29-upload-quality-checks.md`) never change the text or
+    block a file: PDF pages with little or no text, garbled text (unreadable characters, TCVN3 or VNI fonts), number of images
+    skipped, number of tables. They are saved in the manifest and shown by `add`, `reingest` and `list`. A file indexed
+    before U2 has none until `reingest`.
+  - A chunk without a heading path has `location_type` = `position`. Files indexed before U2 keep `heading` until `reingest`.
+  - Known gap: text before the first heading of a file that has headings is not chunked, so it cannot be found (the shared
+    chunker starts at the first heading).
+  - Not built: heading-less fallback chunking (U2), page/slide/sheet (U3), `.xlsx .csv .epub` (U5), OCR (U6).
 
 ## Normalization (ADR-0003 D1, both chunkers)
 - In-memory step between parsing and chunking; sources are never edited.
