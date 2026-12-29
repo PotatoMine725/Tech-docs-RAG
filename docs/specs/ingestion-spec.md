@@ -28,8 +28,9 @@ Status: decisions accepted (ADR-0002, ADR-0003). Parsing (Markdown) and normaliz
     skipped, number of tables. They are saved in the manifest and shown by `add`, `reingest` and `list`. A file indexed
     before U2 has none until `reingest`.
   - A chunk without a heading path has `location_type` = `position`. Files indexed before U2 keep `heading` until `reingest`.
-  - Known gap: text before the first heading of a file that has headings is not chunked, so it cannot be found (the shared
-    chunker starts at the first heading).
+  - Text before the first H1-H3 heading is chunked as a section without a heading, never merged with the section after it,
+    and cited by `position`. Text that is only HTML comments (such as the slide marker at the start of a `.pptx`) is left out.
+    A file indexed before this change misses that text until `reingest`.
   - Not built: heading-less fallback chunking (U2), page/slide/sheet (U3), `.xlsx .csv .epub` (U5), OCR (U6).
 
 ## Normalization (ADR-0003 D1, both chunkers)

@@ -10,7 +10,7 @@ rest of the two sections is as first committed. What changed after the first cor
 - All 22 fixture rows give the expected status and warnings.
 - Corpus 2: no garbled-text warning on any of the 24 accepted documents, so no false alarm of that kind.
 - Two counting rules changed after the first corpus-2 run (section 4). No threshold value changed after that run.
-- Found, not fixed: text before the first heading of a file is not searchable (section 5).
+- Found here and fixed in the next PR: text before the first heading of a file was not searchable (section 6).
 
 ## 1. Provisional thresholds (written before the runs)
 
@@ -73,7 +73,9 @@ Row 14 is ten files, among them decomposed and upper-case Vietnamese, German, Sp
 match section 2; the pages warning now says "with little or no text" instead of "without text".
 
 Password protection is written by the test code itself (RC4 128-bit and AES 128-bit), because no installed library writes
-encrypted PDFs. pdfminer.six and pypdfium2 agree on these files. **Not tested:** AES 256-bit, which current programs use.
+encrypted PDFs. pdfminer.six and pypdfium2 agree on these files. AES 256-bit is not in the tests; the review of
+PR #64 (by the project's coordinator session, not repeated here) reports that real AES-256 files behave the same: owner
+password only converts, user password is refused.
 
 ## 4. Corpus 2: false-alarm test
 
@@ -127,7 +129,7 @@ peak 327 MB (C2-13), of 1,024 MB.
 
 ## 5. Limits and findings
 
-- **Text before the first heading is not indexed** (found here, older than this change). The shared chunker starts at the first
+- **Text before the first heading is not indexed** (fixed, section 6; found here, older than this change). The shared chunker starts at the first
   heading, so an introduction above it cannot be found. In corpus 2: C2-13 6,945 of 154,856 visible characters, C2-26 678 of
   10,275, C2-07 306 of 49,192, C2-16 20 of 3,027. The corpora must stay as they are, so a fix has to be for uploads only.
 - The TCVN3 and VNI checks were tried on generated text only, not on a real file in these fonts. A file with less than 3% of such
@@ -137,3 +139,19 @@ peak 327 MB (C2-13), of 1,024 MB.
   has no text. No corpus-2 document is like that as a whole, but 14 of the 43 pages of C2-27 are.
 - The garbled-text check looks at text outside code. It does not judge whether normal characters form real words.
 - "Not checked" in section 1 differs from ADR D6 as first written, which also named the ratio of non-letter characters.
+
+## 6. Follow-up: text before the first heading
+
+The upload path now gives this text a section of its own without a heading, cited by `position`. Measured read-only on the four
+corpus-2 documents of section 5, through the upload path (real conversion, arm A):
+
+| Document | Visible characters before the first heading | Not in any chunk, before | After | Chunks before | After |
+|---|---|---|---|---|---|
+| C2-13 | 6,945 | 6,945 | 0 | 195 | 201 |
+| C2-26 | 678 | 678 | 0 | 11 | 12 |
+| C2-07 | 306 | 306 | 0 | 49 | 50 |
+| C2-16 | 20 | 20 | 20 | 5 | 5 |
+
+The 20 characters of C2-16 are the comment `<!-- Slide number: 1 -->`, which MarkItDown writes at the start of every deck. It is
+left out on purpose: it would add one meaningless chunk per `.pptx`. The chunks under headings are the same before and after
+(heading path, offsets and embedded text). Whether answers get better was not measured.
