@@ -78,7 +78,8 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
   `LLAMACPP_URL` must be on this machine, and the request ignores a configured HTTP proxy.
 - **Quality checks (U2).** For a PDF the child first reads every page with pdfminer.six, the engine MarkItDown uses: it
   refuses a file that needs a password, stops at a scan (`needs_ocr`) before converting it, and counts pages and images. Then
-  it converts and checks the text. This adds about half to the conversion time (233 pages: 4.6 of 11.5 s). If the page check
+  it converts and checks the text. The page check took 4.6 of 11.5 s for the longest
+  corpus-2 PDF (233 pages). If the page check
   itself fails, the file is still converted, with a warning that says so.
 - **A refusal by the child stores nothing.** The file is already copied and listed when the child opens it, so the use case
   removes the copy, the entry and any chunk again, in the order of a delete. A file cancelled or timed out before that point

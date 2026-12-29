@@ -1,14 +1,15 @@
 # Upload projects: quality checks and `position` citations (U2, PR 2)
 
 Task: `docs/plans/upload-any-file-plan.md` §7, row U2; design in ADR-0011 D4, D6 and D8.
-**State: done.** Sections 1 and 2 were written and committed (`eb545c6`) before any check was built or run. They are kept as
-written; what changed afterwards is in section 4.
+**State: done.** Sections 1 and 2 were committed in `eb545c6`, before any check was built or run. One condition was added in
+`7069be2`, with the code and before the first corpus-2 run: "at least 3 different pairs or symbols" in the TCVN3/VNI row. The
+rest of the two sections is as first committed. What changed after the first corpus-2 run is in section 4.
 
 ## 0. Result
 
 - All 22 fixture rows give the expected status and warnings.
 - Corpus 2: no garbled-text warning on any of the 24 accepted documents, so no false alarm of that kind.
-- Two counting rules changed after the first corpus-2 run (section 4). No threshold value changed.
+- Two counting rules changed after the first corpus-2 run (section 4). No threshold value changed after that run.
 - Found, not fixed: text before the first heading of a file is not searchable (section 5).
 
 ## 1. Provisional thresholds (written before the runs)
@@ -77,7 +78,7 @@ encrypted PDFs. pdfminer.six and pypdfium2 agree on these files. **Not tested:**
 ## 4. Corpus 2: false-alarm test
 
 `scripts/experiments/upload_quality_corpus2.py`, read-only, 24 accepted documents (the 8 excluded ones are never opened). Every
-document converts, and every page count equals the manifest. Warnings after the changes below:
+document converts, and the page count of every PDF equals the manifest. Warnings after the changes below:
 
 | Document | Pages with little or no text | Images | Tables | Garbled |
 |---|---|---|---|---|
@@ -106,7 +107,7 @@ document converts, and every page count equals the manifest. Warnings after the 
 | C2-30 `.pdf` | - | 6 | - | - |
 | C2-32 `.pdf` | 1 of 21 (5) | 159 | about 40 | - |
 
-**Changed after the first run** (the threshold values of section 1 are unchanged):
+**Changed after the first run** (the threshold values of section 1 did not change after it):
 
 | Rule | Old | New | Why |
 |---|---|---|---|
@@ -131,5 +132,8 @@ peak 327 MB (C2-13), of 1,024 MB.
   10,275, C2-07 306 of 49,192, C2-16 20 of 3,027. The corpora must stay as they are, so a fix has to be for uploads only.
 - The TCVN3 and VNI checks were tried on generated text only, not on a real file in these fonts. A file with less than 3% of such
   words is not reported.
+- **`needs_ocr` can be wrong for picture slides.** It is the only check that keeps a file out. A deck where every page is at
+  least half picture and has fewer than 50 characters, for example only short titles, is not indexed, and the message says it
+  has no text. No corpus-2 document is like that as a whole, but 14 of the 43 pages of C2-27 are.
 - The garbled-text check looks at text outside code. It does not judge whether normal characters form real words.
 - "Not checked" in section 1 differs from ADR D6 as first written, which also named the ratio of non-letter characters.

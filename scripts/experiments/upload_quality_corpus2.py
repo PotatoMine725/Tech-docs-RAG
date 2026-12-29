@@ -4,7 +4,7 @@ indexed, stored or changed, and only ids, counts and warnings are printed (the t
     python scripts/experiments/upload_quality_corpus2.py [folder with the raw files]
 
 Only the files the manifest marks `accepted` are opened; the folder is never listed. Page and image counts are compared with
-the manifest, and each conversion is timed with and without the page check.
+the manifest, and the whole conversion and the page check alone are timed.
 """
 import hashlib
 import json
