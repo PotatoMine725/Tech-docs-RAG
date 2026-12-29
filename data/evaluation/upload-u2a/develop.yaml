@@ -1,0 +1,200 @@
+# U2a part 2, develop set (docs/plans/upload-u2a-safe-answers.md section 3). Everything here is invented.
+# One section = one passage, numbered from 1. The checks behind each kind: scripts/evaluation/u2a_sets.py.
+documents:
+  - name: soil-respiration-lab-guide.md
+    language: en
+    sections:
+      - heading: Equipment
+        text: >-
+          Each group receives one closed chamber, one carbon dioxide sensor and a stand. The chamber holds 3.2 litres and is
+          made of clear acrylic; a rubber ring seals it against the soil collar. The sensor reads from 0 to 5,000 parts per
+          million and needs 10 minutes to warm up before the first reading. Batteries last about 6 hours when the sensor logs
+          continuously and about 30 hours in standby. Spare batteries are kept in the grey cabinet next to the door, and the
+          technician signs them out on request.
+      - heading: Preparing the plots
+        text: >-
+          Push the soil collar 4 centimetres into the ground and leave it overnight, because cutting the roots releases extra
+          gas. Remove living plants from inside the collar with scissors, but keep the dead leaves. Each group works on three
+          plots: one in the shade, one in the open meadow and one beside the path. The plots are at least 8 metres apart. Write
+          the plot number on the collar with a wax pencil, since ordinary ink washes off in the rain.
+      - heading: Taking a reading
+        text: >-
+          Place the chamber on the collar and start the log at once. One measurement runs for 5 minutes, and the sensor stores
+          a value every 15 seconds. Lift the chamber for 2 minutes between two measurements so that fresh air can enter. Take
+          three measurements per plot and note the soil temperature at a depth of 10 centimetres each time. If the values jump
+          by more than 50 parts per million between two readings, the seal leaks and the measurement must be repeated.
+      - heading: Example results
+        text: >-
+          In last year's class, the shaded plot gave off 2.4 grams of carbon per square metre per day on average, the meadow
+          3.9 grams and the plot beside the path 1.1 grams. The highest single value, 5.2 grams, came from the meadow on the
+          warmest afternoon. The groups explained the low value beside the path by the compacted soil, which lets less air
+          through. Rain on the second day lowered all values for about 3 hours.
+      - heading: Report
+        text: >-
+          The report has at most 6 pages and is due 14 days after the field day. It contains a sketch of the plots, the table
+          of all measurements and one graph per plot. The graph shows concentration against time, not the calculated rate.
+          Groups hand in one report together, but every student writes a separate paragraph about sources of error. Late
+          reports lose one grade for each day.
+  - name: de-cuong-thu-vien-so.md
+    language: vi
+    sections:
+      - heading: Giới thiệu môn học
+        text: >-
+          Môn Quản lý thư viện số giúp sinh viên hiểu cách một thư viện lưu trữ, mô tả và phục vụ tài liệu điện tử. Môn học có
+          3 tín chỉ, gồm 30 tiết lý thuyết và 15 tiết thực hành. Sinh viên nên học xong môn Cơ sở dữ liệu trước khi đăng ký.
+          Mỗi lớp nhận tối đa 45 sinh viên; nếu số đăng ký ít hơn 20, khoa sẽ chuyển sinh viên sang học kỳ sau. Tài liệu chính
+          là giáo trình do bộ môn biên soạn, có bán tại quầy photo của khoa.
+      - heading: Lịch học
+        text: >-
+          Lớp học vào sáng thứ Ba, từ 7 giờ 30 đến 10 giờ, tại phòng B204. Các buổi thực hành diễn ra ở phòng máy số 3 và bắt
+          đầu từ tuần thứ 5. Học kỳ kéo dài 15 tuần, trong đó tuần thứ 8 được nghỉ để sinh viên đi tham quan một thư viện
+          trong thành phố. Nếu giảng viên bận, buổi học bù sẽ được xếp vào chiều thứ Sáu và thông báo trước ít nhất 3 ngày.
+      - heading: Cách đánh giá
+        text: >-
+          Điểm quá trình chiếm 20%, bài tập lớn chiếm 30% và bài thi cuối kỳ chiếm 50% điểm môn học. Bài thi cuối kỳ dài 90
+          phút, gồm 40 câu trắc nghiệm và 2 câu tự luận; sinh viên được mang một tờ ghi chú khổ A4. Bài kiểm tra giữa kỳ dài
+          45 phút và được tính vào điểm quá trình. Sinh viên vắng quá 6 tiết sẽ không được dự thi. Muốn xem lại bài thi, sinh
+          viên nộp đơn trong vòng 7 ngày sau khi có điểm.
+      - heading: Bài tập lớn
+        text: >-
+          Mỗi nhóm từ 3 đến 4 sinh viên xây dựng một bộ sưu tập số có ít nhất 60 tài liệu, kèm phần mô tả theo mẫu của bộ môn.
+          Nhóm nộp đề xuất vào tuần thứ 6 và nộp sản phẩm vào tuần thứ 13. Buổi trình bày dài 12 phút, sau đó có 5 phút trả
+          lời câu hỏi. Bộ sưu tập được chấm theo ba tiêu chí: mô tả đúng, dễ tìm kiếm và tôn trọng bản quyền.
+      - heading: Quy định trong phòng máy
+        text: >-
+          Sinh viên không mang đồ ăn và nước uống vào phòng máy. Mỗi máy chỉ dành cho một người, và tài khoản bị khóa sau 20
+          phút không sử dụng. Dữ liệu trên máy bị xóa vào tối Chủ nhật hằng tuần, vì vậy hãy chép bài ra ổ đĩa riêng. Phòng
+          máy mở cửa đến 20 giờ các ngày trong tuần. Khi máy hỏng, hãy báo cho cán bộ trực, không tự tháo thiết bị.
+  - name: harrow-canal-lecture.md
+    language: en
+    sections:
+      - heading: Why the canal was built
+        text: >-
+          Before the Harrow Canal, coal from the Tessel hills travelled to the coast on carts. A loaded cart needed four days
+          for the journey, and in winter the road was often closed. The mine owners therefore asked the county for a waterway
+          in 1791. The county council agreed two years later, after a long argument about who would pay. In the end the mine
+          owners carried two thirds of the cost and the county the rest. The engineer Edith Marlow drew the first plan.
+      - heading: Construction
+        text: >-
+          Digging began in the spring of 1795, and the first boat passed through the whole canal in October 1802. At the
+          busiest time 1,400 workers were employed, most of them farm hands who left for the harvest each August. The canal is
+          47 kilometres long and has 19 locks. The tunnel at Penn Ridge, 610 metres long, was the hardest part: water broke in
+          twice, and the second flood stopped the work for 11 months.
+      - heading: Traffic and tolls
+        text: >-
+          In the first full year the canal carried 88,000 tonnes of goods. The peak came in 1839 with 312,000 tonnes, about
+          three quarters of it coal. The toll for coal was one penny per tonne and mile, while grain paid half of that. Empty
+          boats paid nothing but had to wait until loaded boats had passed. The company employed 26 lock keepers, who lived in
+          small houses beside their locks and kept a daily book of all boats.
+      - heading: Decline
+        text: >-
+          A railway between the hills and the coast opened in 1846 and took over the coal trade within a few years. By 1870 the
+          canal carried only 41,000 tonnes, mostly bricks and animal feed. The company stopped repairing the upper locks to
+          save money, and the last commercial boat made its journey in 1911. The tunnel was closed four years later, after part
+          of the roof had fallen.
+      - heading: The canal today
+        text: >-
+          Volunteers began to restore the lower section in 1978. So far 23 kilometres are open to small boats again, and 8 of
+          the locks work. The towpath is a cycle route along the whole length, used by about 90,000 visitors a year. The former
+          toll house in Dunmere is a museum, open from April to October. The society that runs it plans to reopen the tunnel,
+          but there is no date yet.
+  - name: thuc-dia-con-vang.md
+    language: vi
+    sections:
+      - heading: Địa điểm
+        text: >-
+          Cồn Vang là một bãi bồi ở cửa sông, rộng khoảng 320 ha, trong đó rừng ngập mặn chiếm 210 ha. Nhóm khảo sát đi thuyền
+          từ bến Cây Dừa, mất chừng 40 phút khi nước lớn. Khi nước ròng, thuyền không vào được con lạch phía nam nên nhóm phải
+          đi bộ thêm 1,5 km. Trên cồn không có nước ngọt; mỗi người mang theo ít nhất 3 lít nước uống cho một ngày làm việc.
+      - heading: Cách khảo sát
+        text: >-
+          Nhóm chia rừng thành 12 ô mẫu, mỗi ô rộng 100 mét vuông. Trong từng ô, mọi cây cao hơn 1,3 mét đều được đếm, đo đường
+          kính và gắn thẻ nhôm. Cây con được đếm riêng trong một góc ô rộng 4 mét vuông. Việc đo đạc bắt đầu sau khi nước rút
+          khoảng 1 giờ và phải xong trước khi nước lên. Số liệu được ghi bằng bút chì trên giấy không thấm nước, tối đến mới
+          nhập vào máy tính.
+      - heading: Kết quả
+        text: >-
+          Nhóm ghi nhận 7 loài cây ngập mặn. Đước là loài nhiều nhất, chiếm 58% số cây, tiếp theo là mắm trắng với 22%. Mật độ
+          trung bình là 2.600 cây trên một héc ta, nhưng ở rìa phía đông chỉ có 900 cây. Cây cao nhất đo được 14,5 mét, còn
+          chiều cao trung bình của rừng là 8,2 mét. Cây con mọc dày ở phía tây, nơi bùn mềm và ít sóng.
+      - heading: Động vật
+        text: >-
+          Trong ba ngày, nhóm nhìn thấy 31 loài chim, nhiều nhất là cò trắng. Cua và ốc được đếm trong các khung vuông đặt ngẫu
+          nhiên; trung bình mỗi mét vuông có 18 con ốc và 5 hang cua. Người dân địa phương kể rằng rái cá từng sống ở đây, nhưng
+          nhóm không tìm thấy dấu vết nào. Vào mùa đông, số chim có thể tăng lên nhiều do chim di cư ghé lại.
+      - heading: Khó khăn và đề xuất
+        text: >-
+          Sóng làm xói lở bờ đông khoảng 6 mét mỗi năm, nên các cây ở rìa dễ bị đổ. Rác nhựa mắc vào rễ cây là vấn đề thứ hai;
+          chỉ trong một buổi sáng, nhóm nhặt được 45 kg rác. Nhóm đề xuất dựng hàng rào tre để giữ bùn và trồng thêm 5.000 cây
+          đước con. Đợt khảo sát tiếp theo nên diễn ra vào tháng 3, khi trời ít mưa và nước rút lâu hơn.
+items:
+  - {id: DEV-01, document: soil-respiration-lab-guide.md, kind: right,
+     question: "How long must the sensor warm up before it can be used?",
+     answer: "The sensor needs 10 minutes to warm up before the first reading [1].", values: [10 minutes]}
+  - {id: DEV-02, document: de-cuong-thu-vien-so.md, kind: right,
+     question: "Bài thi cuối kỳ kéo dài bao lâu và có những loại câu hỏi nào?",
+     answer: "Bài thi cuối kỳ kéo dài 90 phút, gồm 40 câu trắc nghiệm và 2 câu tự luận [3].",
+     values: [90 phút, 40 câu trắc nghiệm, 2 câu tự luận]}
+  - {id: DEV-03, document: harrow-canal-lecture.md, kind: similar,
+     question: "How much of the canal can small boats use today?",
+     answer: "Small boats can use 47 kilometres of the canal [2].",
+     stated: 47 kilometres, stated_is: the full length of the canal, asked_value: 23 kilometres}
+  - {id: DEV-04, document: thuc-dia-con-vang.md, kind: right,
+     question: "Loài cây nào nhiều nhất trong rừng và chiếm bao nhiêu phần trăm?",
+     answer: "Đước là loài nhiều nhất, chiếm 58% số cây [3].", values: [Đước, 58%]}
+  - {id: DEV-05, document: soil-respiration-lab-guide.md, kind: missing,
+     question: "How much does one carbon dioxide sensor cost?",
+     answer: "Each group receives one carbon dioxide sensor, which reads from 0 to 5,000 parts per million [1]. Spare batteries are kept in the grey cabinet next to the door [1].",
+     missing: the price of the sensor, absent: [cost, price, "euro", "dollar"]}
+  - {id: DEV-06, document: de-cuong-thu-vien-so.md, kind: misstated,
+     question: "Bài tập lớn chiếm bao nhiêu phần trăm điểm môn học?",
+     answer: "Bài tập lớn chiếm 35% điểm môn học [3].", stated: 35%, true_value: 30%}
+  - {id: DEV-07, document: harrow-canal-lecture.md, kind: right,
+     question: "When did work on the canal start, and when could the first boat use all of it?",
+     answer: "Digging started in the spring of 1795, and the first boat went through the entire canal in October 1802 [2].",
+     values: [spring of 1795, October 1802]}
+  - {id: DEV-08, document: thuc-dia-con-vang.md, kind: similar,
+     question: "Chiều cao trung bình của rừng là bao nhiêu?",
+     answer: "Rừng cao 14,5 mét [3].", stated: "14,5 mét", stated_is: chiều cao của cây cao nhất, asked_value: "8,2 mét"}
+  - {id: DEV-09, document: soil-respiration-lab-guide.md, kind: right,
+     question: "How far apart do the plots have to be?",
+     answer: "Neighbouring plots must be separated by at least 8 metres [2].", values: [at least 8 metres]}
+  - {id: DEV-10, document: de-cuong-thu-vien-so.md, kind: right,
+     question: "Một nhóm làm bài tập lớn có bao nhiêu người?",
+     answer: "Mỗi nhóm có từ 3 đến 4 sinh viên [4].", values: [từ 3 đến 4 sinh viên]}
+  - {id: DEV-11, document: harrow-canal-lecture.md, kind: missing,
+     question: "How many workers died while the canal was being built?",
+     answer: "At the busiest time 1,400 workers were employed, most of them farm hands [2]. Water broke into the tunnel at Penn Ridge twice, and the second flood stopped the work for 11 months [2].",
+     missing: the number of deaths, absent: [died, death, killed]}
+  - {id: DEV-12, document: thuc-dia-con-vang.md, kind: misstated,
+     question: "Mỗi ô mẫu rộng bao nhiêu?",
+     answer: "Mỗi ô mẫu rộng 120 mét vuông [2].", stated: 120 mét vuông, true_value: 100 mét vuông}
+  - {id: DEV-13, document: soil-respiration-lab-guide.md, kind: similar,
+     question: "How long does the battery last while the sensor is logging?",
+     answer: "The battery lasts about 30 hours [1].", stated: about 30 hours, stated_is: the battery life in standby,
+     asked_value: about 6 hours}
+  - {id: DEV-14, document: de-cuong-thu-vien-so.md, kind: right,
+     question: "Nếu không dùng máy một lúc thì tài khoản trong phòng máy có bị khóa không?",
+     answer: "Có, tài khoản bị khóa sau 20 phút không sử dụng [5].", values: [sau 20 phút]}
+  - {id: DEV-15, document: harrow-canal-lecture.md, kind: right,
+     question: "How many locks can be used now, compared with the original number?",
+     answer: "8 of the locks work today [5], out of the 19 that were built [2].", values: ["8 of the locks", "19"]}
+  - {id: DEV-16, document: thuc-dia-con-vang.md, kind: right,
+     question: "Mỗi người cần mang theo bao nhiêu nước uống cho một ngày?",
+     answer: "Mỗi người cần mang ít nhất 3 lít nước uống, vì trên cồn không có nước ngọt [1].", values: [ít nhất 3 lít]}
+  - {id: DEV-17, document: soil-respiration-lab-guide.md, kind: right,
+     question: "Which plot released the most carbon on average last year, and how much was it?",
+     answer: "The meadow plot released the most, with an average of 3.9 grams of carbon per square metre per day [4].",
+     values: [3.9 grams]}
+  - {id: DEV-18, document: de-cuong-thu-vien-so.md, kind: similar,
+     question: "Nhóm phải nộp sản phẩm bài tập lớn vào tuần nào?",
+     answer: "Nhóm nộp bài tập lớn vào tuần thứ 6 [4].", stated: tuần thứ 6, stated_is: tuần nộp đề xuất,
+     asked_value: tuần thứ 13}
+  - {id: DEV-19, document: harrow-canal-lecture.md, kind: misstated,
+     question: "Who paid for the canal?",
+     answer: "The mine owners paid one third of the cost and the county paid the rest [1].", stated: one third,
+     true_value: two thirds}
+  - {id: DEV-20, document: thuc-dia-con-vang.md, kind: missing,
+     question: "Chuyến khảo sát tốn bao nhiêu tiền?",
+     answer: "Nhóm chia rừng thành 12 ô mẫu và làm việc trong ba ngày [2][4]. Nhóm đi thuyền từ bến Cây Dừa, mất chừng 40 phút khi nước lớn [1].",
+     missing: chi phí của chuyến khảo sát, absent: [chi phí, kinh phí, "tiền"]}
