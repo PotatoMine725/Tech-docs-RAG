@@ -11,6 +11,9 @@ An insufficient answer shows the localized message, keeps `missing_information`,
 
 With a `prompt_meter` (upload projects, U2) the prompt is counted before it is sent, and whole passages are left out
 from the lowest rank up until prompt + answer reserve fit the context. `retrieved` is then what was sent.
+
+`answer_check` (upload projects, U2a; None = off, the default everywhere) is only carried here: the caller runs it on the
+result, so an answer can be shown before its check has finished.
 """
 import json
 import re
@@ -25,6 +28,7 @@ from knowledge_assistant.application.citation.citations import (
     uncertain_markers,
 )
 from knowledge_assistant.application.common.language import detect_language
+from knowledge_assistant.application.generation.answer_check import AnswerCheck
 from knowledge_assistant.application.generation.prompt_builder import ANSWER_SCHEMA, PromptBuilder
 from knowledge_assistant.application.retrieval.retrieve import Retriever
 from knowledge_assistant.core.exceptions import GenerationError, PromptTooLongError
@@ -103,6 +107,7 @@ class AnswerQuestion:
         threshold: float,
         clock: Callable[[], float] = time.perf_counter,
         prompt_meter: PromptMeter | None = None,
+        answer_check: AnswerCheck | None = None,
     ) -> None:
         self._retriever = retriever
         self._llm = llm
@@ -111,6 +116,7 @@ class AnswerQuestion:
         self.threshold = threshold
         self._clock = clock
         self._meter = prompt_meter
+        self.answer_check = answer_check
         self._file_numbers = getattr(prompt_builder, "neutralise_markers", False)  # upload projects only
 
     def _fitting_request(

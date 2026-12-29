@@ -1,5 +1,6 @@
 """scripts/ingestion/upload.py: commands, exit codes, --json, cancel, privacy notices. Real library, indexes and
 conversion process; only the embedding model and the llama.cpp network call are doubled."""
+import contextlib
 import io
 import json
 import threading
@@ -7,7 +8,10 @@ import threading
 import pytest
 
 from knowledge_assistant import composition
+from knowledge_assistant.application.generation.answer_check import AnswerCheck
+from knowledge_assistant.config import PROJECT_ROOT
 from scripts.ingestion import upload as cli
+from tests.fakes import FakeLLM
 from tests.unit.test_project_composition import CHAT_URL, COUNT_URLS, LocalModel, _sent, hostile  # noqa: F401  (fixture)
 from tests.upload_fixtures import MARKDOWN, TIER_A, pdf, write
 
@@ -247,3 +251,28 @@ def test_an_ordinary_source_is_not_uncertain(run, two_files, monkeypatch):
     _sent(monkeypatch, reply="Use exponential backoff [1].")
     assert [c["uncertain"] for c in _json(run("ask", two_files, "How do I retry?", "--json"))["citations"]] == [False]
     assert "may be wrong" not in run("ask", two_files, "How do I retry?")[1]
+
+
+@pytest.mark.parametrize("reply, value, text", [
+    (None, None, None), ("YES", "supported", None), ("NO", "doubtful", "WARNING: this may not be exactly what you asked"),
+    ("Maybe", "not_checked", "Note: the answer could not be checked"),
+])
+def test_ask_shows_the_answer_check_which_is_off_by_default(run, tmp_path, monkeypatch, reply, value, text):
+    project = _create(run)
+    run("add", project, write(tmp_path, "notes.md", "# Retry\n\nUse exponential backoff.\n"))
+    urls = _sent(monkeypatch)
+    if reply is not None:
+        opened = cli.open_project_answer_service
+
+        @contextlib.contextmanager
+        def with_check(library):
+            with opened(library) as service:
+                service.answer_check = AnswerCheck.from_dir(FakeLLM(reply), PROJECT_ROOT / "config/prompts", "answer_check_v1")
+                yield service
+        monkeypatch.setattr(cli, "open_project_answer_service", with_check)
+    result = _json(run("ask", project, "What should be used?", "--json"))
+    assert result["answer_check"] == value and result["answer"] == "Use exponential backoff [1]."  # never changed
+    assert sum(url.endswith("/chat/completions") for url in urls) == 1
+    out = run("ask", project, "What should be used?")[1]
+    assert "Use exponential backoff [1]." in out
+    assert text in out if text else "exactly what you asked" not in out and "could not be checked" not in out

@@ -45,6 +45,8 @@ JSON (--json), one document on stdout:
                        "citations[].uncertain": true when the same [n] also stands in the text, a heading or the name of
                        a file that was used, so the model may have copied it from there;
                        "no_source_cited": true for an answer without a valid [n];
+                       "answer_check": null (not run: the check is off, which is the only setting today, or there was
+                       nothing to check), "supported", "doubtful" (shown with a warning) or "not_checked" (the check failed);
                        "retrieved_not_cited": [S], then the passages the model was given, else []
   P = {"id", "name", "created_at", "settings", "files", "chunks"}
   F = {"id", "name", "status", "enabled", "chunks", "size", "added_at", "reason", "needs_reindex", "warnings"}
@@ -65,6 +67,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(PROJECT_ROOT / "src"), str(PROJECT_ROOT)]
 
 from knowledge_assistant.application.citation.citations import build_citation, cites_no_source  # noqa: E402
+from knowledge_assistant.application.generation.answer_check import DOUBTFUL, NOT_CHECKED, AnswerVerdict  # noqa: E402
 from knowledge_assistant.application.ingestion.upload import (  # noqa: E402
     CHUNK_WARNING,
     FileOutcome,
@@ -127,11 +130,11 @@ def passage_dict(hit: RetrievedChunk) -> dict:
             "location_type": source.location_type, "excerpt": source.excerpt, "source_id": source.source_id, "chunk_id": source.chunk_id}
 
 
-def answer_checks(result: AnswerResult) -> dict:
+def answer_checks(result: AnswerResult, verdict: AnswerVerdict | None = None) -> dict:
     """What the user must know about how the answer came about (U2)."""
     no_source = cites_no_source(result)
     return {"answer_cut": result.answer_cut, "dropped_passages": [passage_dict(h) for h in result.dropped_passages],
-            "no_source_cited": no_source,
+            "no_source_cited": no_source, "answer_check": verdict.result if verdict else None,
             "retrieved_not_cited": [passage_dict(h) for h in result.retrieved] if no_source else []}
 
 
@@ -154,6 +157,10 @@ def answer_notices(checks: dict, passages_sent: int, uncertain: tuple[int, ...] 
                   "and were not used:", *listed(dropped)]
     lines += [f"WARNING: source [{n}] may be wrong: [{n}] also stands in the text of your files, so the model may have "
               "copied it from there. Check the passage yourself." for n in uncertain]
+    if checks["answer_check"] == DOUBTFUL:
+        lines.append("WARNING: this may not be exactly what you asked; check the source.")
+    if checks["answer_check"] == NOT_CHECKED:
+        lines.append("Note: the answer could not be checked against its source.")
     if checks["no_source_cited"]:
         lines += ["WARNING: no source cited. The model did not say which passage the answer comes from; check it "
                   "yourself.", "Passages given to the model (retrieved, not cited):", *listed(checks["retrieved_not_cited"])]
@@ -293,8 +300,9 @@ class Command:
         with open_project_answer_service(library) as service:
             result = service.ask(self.args.question)
             threshold = service.threshold
+            verdict = service.answer_check.check(result) if service.answer_check else None
         note = GATE_NOTE if result.insufficient_reason == "retrieval_gate" else None
-        checks = answer_checks(result)
+        checks = answer_checks(result, verdict)
         self.emit({**answer_dict(result, threshold), "project": library.paths.project_id, "note": note, **checks},
                   render_text(result, "A", threshold, answer_notices(checks, len(result.retrieved), result.uncertain_markers))
                   + (f"Note: {note}\n" if note else ""))
