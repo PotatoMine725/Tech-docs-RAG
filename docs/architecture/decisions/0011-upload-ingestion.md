@@ -3,7 +3,8 @@
 Date: 2026-12-22
 Status: Accepted (owner decisions 2026-12-22, plan §9). U1 (headless use case and CLI) is done. The owner's
 sample check ran on 2026-12-22: all files as expected, 3 of 7 questions passed (plan §7).
-See `docs/architecture/ingestion-architecture.md`. U2 and later are pending.
+See `docs/architecture/ingestion-architecture.md`. U2 is partly built: context budget, quality checks and `position`
+citations; the heading-less fallback (D7) is pending, and so are the later milestones.
 Points marked *clarification* were added while writing this ADR, where the plan and the current code differ; the owner
 confirms them by accepting this ADR's PR.
 Refines: ADR-0006 (embedding model id; providers per upload project), ADR-0007 (keyword index), ADR-0008 (`.pptx`, `#` escaping, NFC).
@@ -67,11 +68,14 @@ The owner's decisions are numbered D1–D7 in the plan. This ADR has its own num
 | A | `.md` `.markdown` `.txt` `.pdf` (text layer) `.docx` `.pptx` `.html` `.htm` | Existing parsers | U1 |
 | B | `.xlsx` `.csv` `.epub` | MarkItDown converters; the extra dependency needs owner approval | U5 |
 | C | Scanned PDF, images (`.png` `.jpg`), image-only pages | Local OCR, optional download (D11) | U6, after U4 |
-| Refused, with a clear message | `.doc` `.ppt` `.xls` ("save as .docx/.pptx/.xlsx"), archives (`.zip`, `.rar`), executables, audio, video, encrypted/password PDFs | none | U1 |
+| Refused, with a clear message | `.doc` `.ppt` `.xls` ("save as .docx/.pptx/.xlsx"), archives (`.zip`, `.rar`), executables, audio, video, PDFs that need a password to open, password-protected Office files | none | U1, U2 |
 
 - `.markdown` and `.htm` were added to plan §3's list by the owner on 2026-12-22; their parsers already exist.
 - **Validation** needs an allowed extension **and** matching content: zip container for Office/EPUB, `%PDF-` for PDF,
   UTF-8 decodable for text. A binary renamed `.txt` is refused.
+- **Password-protected PDFs (owner, 2026-12-25).** A PDF with only an owner password opens without one and is accepted,
+  whatever it says about copying or printing. A PDF that needs a password to open is refused as `encrypted` and nothing is
+  stored. Only opening the file tells them apart, so the conversion child decides, not the validator.
 - **Limits:** 100 MB per file (hard). At 3,000 chunks per project the app warns but does not block. Both are
   provisional first values, not measurements.
 
@@ -92,7 +96,9 @@ The owner's decisions are numbered D1–D7 in the plan. This ADR has its own num
 
 ### D6 Quality checks: warn, never silent
 - Checks: characters per page near zero (needs OCR); high ratio of replacement or non-letter characters, or TCVN3/VNI
-  legacy-font signatures (garbled text); counts of images (skipped, not read) and tables. Thresholds are **TBD** (U2).
+  legacy-font signatures (garbled text); counts of images (skipped, not read) and tables. Thresholds are provisional:
+  [report](../../reports/2026-12-29-upload-quality-checks.md). Not built: the ratio of non-letter characters, because code,
+  tables and formulas, which must not be flagged, have a high one.
 - Results are stored as manifest warnings and shown to the user. They never change the text.
 - **Clarification, `needs_ocr`.** A file with almost no text overall gets status `needs_ocr` and is not indexed
   (today empty text raises `DocumentParseError`). A file where only some pages lack text is indexed, with a warning.
@@ -114,7 +120,7 @@ The owner's decisions are numbered D1–D7 in the plan. This ADR has its own num
 
 - `page`, `slide` and `sheet` are used **only when the parser recorded that boundary**. A location is never estimated.
   Corpora keep heading citations. CLAUDE.md rule 5 is updated to match in the same PR as this ADR.
-- Heading citations already work; `position` is added in U2; `page`, `slide` and `sheet` in U3.
+- Heading citations and `position` (U2, written "characters 120-850", end not included) work; `page`, `slide` and `sheet` in U3.
 - **Clarification, what U2 must build:** `position` is declared but never produced: every chunk is marked `heading`, and
   `build_citation` always takes the heading path, which is empty for a heading-less chunk. U2 produces `position` for
   heading-less chunks of uploads, whether or not the D7 fallback is adopted. The character range is already in the
@@ -223,7 +229,7 @@ through `wiring.py`. The manifest is a JSON file: CLAUDE.md rule 2 limits SQLite
 | Metrics and margin for adopting the "passages are data" prompt (D12) | TBD, fixed before the runs | U2a |
 | Model download details: source, checksum, resume, manual path (D14) | TBD | U2b |
 | Memory cap of the conversion child | 1,024 MB, provisional (largest measured peak 122 MB, 16 files) | U1 |
-| Quality-check thresholds | TBD | U2 |
+| Quality-check thresholds | Provisional, tried on generated files and the 24 accepted corpus-2 documents | U2 |
 | Chunk fields for page/slide/sheet; citation of a chunk that spans several pages | TBD | U3 |
 | Status after the user cancels; whether a changed file replaces its older version (new bytes give a new id) | TBD | U4 |
 | OCR engine | TBD | U6 |

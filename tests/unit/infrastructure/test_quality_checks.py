@@ -51,16 +51,18 @@ def test_code_is_not_judged():
 
 
 def test_images_and_tables_are_counted_in_the_markdown():
-    text = "![a](data:image/png;base64,AAAA)\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```\n| --- |\n![x](y)\n```\n"
+    text = "![a](data:image/png;base64,AAAA)\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```\n| --- |\n| 1 |\n![x](y)\n```\n\n| Header only |\n| --- |\n"
     assert [w.split(" ", 2)[:2] for w in text_warnings(text, ".docx")] == [["1", "image"], ["1", "table"]]
     assert [w.split(" ", 2)[:2] for w in text_warnings(text, ".md")] == [["1", "image"]]  # not converted: tables stay
     assert text_warnings(text, ".txt") == []
+    assert text_warnings(text, ".pdf")[0].startswith("about 1 table ")
 
 
 def test_pages_without_text(tmp_path):
     assert _pages(tmp_path, LINES, ("Short.",)) == PdfPages(2, (), 0)
     assert _pages(tmp_path, LINES, Page((), 1.0), Page(("CamScanner",), 1.0)) == PdfPages(3, (2, 3), 2)
-    assert _pages(tmp_path, LINES, ()) == PdfPages(2, (2,), 0)
+    assert _pages(tmp_path, LINES, ()) == PdfPages(2, (), 0, blank=1)  # nothing is lost on a blank page
+    assert not _pages(tmp_path, LINES, ()).nothing_to_read and _pages(tmp_path, Page((), 1.0), ()).nothing_to_read
     assert _pages(tmp_path, Page(("Logo page",), 0.1), Page(LINES, 1.0)) == PdfPages(2, (), 2)
 
 

@@ -23,7 +23,8 @@ _FENCED = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[`~]*[ \t]*$|\
 _INLINE_CODE = re.compile(r"(`+)(?!`)[^\n]*?(?<!`)\1(?!`)")
 _IMAGE = re.compile(r"!\[[^\]\n]*\]\(")
 _TARGET = re.compile(r"\]\([^)\n]*\)")  # link and image targets: data URIs and addresses are not words
-_TABLE = re.compile(r"^ {0,3}\|(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*$", re.M)  # the line under a table's header
+# The line under a table's header, and one row below it: a header alone is not a table (the PDF reader makes many).
+_TABLE = re.compile(r"^ {0,3}\|(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*\n(?= {0,3}\|)", re.M)
 _CID = re.compile(r"\(cid:\d+\)")
 _PRIVATE = re.compile("[\ue000-\uf8ff]")
 _LETTER = r"[^\W\d_]"
@@ -38,8 +39,13 @@ _VNI = re.compile("[aeo]â|[aeouy]ø|[aeou]õ|[auy]û|[aeuy]ù|[uy]ï|[aeo]å|[a
 @dataclass(frozen=True)
 class PdfPages:
     total: int
-    without_text: tuple[int, ...]  # page numbers, from 1
+    without_text: tuple[int, ...]  # page numbers, from 1: a picture or drawing with little or no text
     images: int
+    blank: int = 0  # pages with nothing on them: nothing is lost, so they are not reported
+
+    @property
+    def nothing_to_read(self) -> bool:
+        return self.total > 0 and len(self.without_text) + self.blank == self.total
 
 
 def inspect_pdf(path: str) -> PdfPages:
@@ -62,25 +68,27 @@ def _read_pages(path: str) -> PdfPages:
     resources = PDFResourceManager()
     device = PDFPageAggregator(resources, laparams=None)  # no layout analysis: only what is on the page
     interpreter = PDFPageInterpreter(resources, device)
-    total, without_text, images = 0, [], 0
+    total, without_text, images, blank = 0, [], 0, 0
     with open(path, "rb") as handle:
         for page in PDFPage.get_pages(handle, password=""):
             total += 1
             interpreter.process_page(page)
-            characters, pictures = _page_content(device.get_result())
+            characters, pictures, drawn = _page_content(device.get_result())
             images += len(pictures)
-            if characters == 0 or (characters < LITTLE_TEXT and sum(pictures) >= PICTURE_PAGE):
+            if characters == 0 and not pictures and not drawn:
+                blank += 1
+            elif characters == 0 or (characters < LITTLE_TEXT and sum(pictures) >= PICTURE_PAGE):
                 without_text.append(total)
-    return PdfPages(total, tuple(without_text), images)
+    return PdfPages(total, tuple(without_text), images, blank)
 
 
-def _page_content(page) -> tuple[int, list[float]]:
-    """(visible characters, the share of the page each picture covers)."""
-    from pdfminer.layout import LTChar, LTContainer, LTImage
+def _page_content(page) -> tuple[int, list[float], bool]:
+    """(visible characters, the share of the page each picture covers, whether lines or shapes are drawn)."""
+    from pdfminer.layout import LTChar, LTContainer, LTCurve, LTImage
 
     left, bottom, right, top = page.bbox
     area = max((right - left) * (top - bottom), 1.0)
-    characters, pictures, pending = 0, [], [page]
+    characters, pictures, drawn, pending = 0, [], False, [page]
     while pending:
         for item in pending.pop():
             if isinstance(item, LTChar):
@@ -89,9 +97,11 @@ def _page_content(page) -> tuple[int, list[float]]:
                 width = min(item.x1, right) - max(item.x0, left)
                 height = min(item.y1, top) - max(item.y0, bottom)
                 pictures.append(max(width, 0) * max(height, 0) / area)
+            elif isinstance(item, LTCurve):  # also lines and rectangles
+                drawn = True
             elif isinstance(item, LTContainer):
                 pending.append(item)
-    return characters, pictures
+    return characters, pictures, drawn
 
 
 def convert_with_checks(convert: Callable[[str, str], str], path: str, extension: str,
@@ -107,7 +117,7 @@ def convert_with_checks(convert: Callable[[str, str], str], path: str, extension
             if out_of_memory(error):
                 raise
             warnings.append("the pages could not be checked, so pages without text are not reported")
-        if pages and pages.total and len(pages.without_text) == pages.total:
+        if pages and pages.nothing_to_read:
             raise NoTextExtractedError(pages.total)
     text = convert(path, extension)
     return text, warnings + text_warnings(text, extension, pages)
@@ -120,8 +130,8 @@ def text_warnings(text: str, extension: str, pages: PdfPages | None = None) -> l
         numbers = pages.without_text
         named = ", ".join(map(str, numbers[:PAGES_NAMED]))
         more = f" and {len(numbers) - PAGES_NAMED} more" if len(numbers) > PAGES_NAMED else ""
-        warnings.append(f"{len(numbers)} of {pages.total} pages without text (page {named}{more}); what they show as a "
-                        "picture cannot be searched")
+        warnings.append(f"{len(numbers)} of {pages.total} pages with little or no text (page {named}{more}); what "
+                        "they show as a picture cannot be searched")
     garbled = _garbled(_TARGET.sub("]", prose))
     if garbled:
         warnings.append(f"the text looks garbled: {garbled}")
@@ -130,7 +140,8 @@ def text_warnings(text: str, extension: str, pages: PdfPages | None = None) -> l
         warnings.append(f"{images} image{'s' * (images > 1)} skipped; text inside images cannot be searched")
     tables = 0 if extension in (".md", ".markdown", ".txt") else len(_TABLE.findall(prose))
     if tables:
-        warnings.append(f"{tables} table{'s' * (tables > 1)} converted to text; check important values in the original")
+        guess = "about " if extension == ".pdf" else ""  # a PDF has no tables, the reader infers them from the layout
+        warnings.append(f"{guess}{tables} table{'s' * (tables > 1)} converted to text; check important values in the original")
     return warnings
 
 

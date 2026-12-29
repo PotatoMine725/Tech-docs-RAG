@@ -30,7 +30,7 @@ SET = {
     "3_scan": ("a.pdf", make_pdf(SCAN, SCAN, SCAN), "needs_ocr", "the PDF has no text on any of its pages (3)"),
     "4_stamped_scan": ("a.pdf", make_pdf(Page(("Scanned p. 1",), 1.0), Page(("Scanned p. 2",), 1.0)), "needs_ocr",
                        "the PDF has no text on any of its pages (2)"),
-    "5_mixed_pdf": ("a.pdf", make_pdf(TEXT, TEXT, SCAN), "ready", ["1 of 3 pages without text (page 3)", "1 image "]),
+    "5_mixed_pdf": ("a.pdf", make_pdf(TEXT, TEXT, SCAN), "ready", ["1 of 3 pages with little or no text (page 3)", "1 image "]),
     "6_logo": ("a.pdf", make_pdf(Page(("Annual report",), 0.1)), "ready", ["1 image "]),
     "7_docx": ("a.docx", docx(), "ready", []),
     "8_docx_without_headings": ("a.docx", docx((None, "Use exponential backoff.")), "ready", []),
@@ -91,7 +91,7 @@ def test_16_and_17_too_large_and_duplicate(run, project, tmp_path, monkeypatch):
 
 
 def test_warnings_are_printed_by_add_list_and_reingest(run, project, tmp_path):  # noqa: F811
-    warning = "WARNING: 1 of 2 pages without text (page 2)"
+    warning = "WARNING: 1 of 2 pages with little or no text (page 2)"
     path = write(tmp_path, "mixed.pdf", make_pdf(TEXT, SCAN))
     assert warning in run("add", project, path)[1]
     assert warning in run("list", project)[1]
