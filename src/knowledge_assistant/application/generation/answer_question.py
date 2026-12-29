@@ -163,7 +163,8 @@ class AnswerQuestion:
         latency["throttle_wait"] = response.throttle_wait_ms  # client-side per-minute throttle (RAG-003)
         data = parse_answer_text(response.text) if text_format else parse_answer_json(response.text)
 
-        answer, citations, dropped = resolve_citations(data["answer"], data["cited_passages"], sent)
+        answer, citations, dropped = resolve_citations(data["answer"], data["cited_passages"], sent,
+                                                       keep_code_indexes=self._file_numbers)
         missing = data["missing_information"].strip() or None
         insufficient = data["insufficient"]
         latency["total"] = (self._clock() - start) * 1000.0
@@ -174,7 +175,7 @@ class AnswerQuestion:
             missing_information=missing,
             citations=citations,  # when insufficient: related content only (D2)
             dropped_markers=dropped,
-            uncited_sentences=0 if insufficient else count_uncited_sentences(answer),
+            uncited_sentences=0 if insufficient else count_uncited_sentences(answer, len(sent)),
             latency_ms=latency,
             llm=response,
             retrieved=sent,
