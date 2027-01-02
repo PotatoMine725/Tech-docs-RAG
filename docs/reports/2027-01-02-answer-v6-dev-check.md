@@ -52,7 +52,7 @@ Five older cases had different or missing judge labels. The owner graded four th
 The plan's condition for an ADR for arm C is met: B doesn't win, and at least 3 cases with all evidence stay incomplete.
 But A is complete on 25 of 30, so C would have to fix all five cases and break none to gain 5. Only two of the five have
 several answerable parts, and one of those lacks its evidence. C can therefore hardly pass on this set, and would add
-1 to 4 model calls per question. Claude recommends not building it; **the owner decides** (DECISION REQUIRED).
+1 to 3 model calls per question. Claude recommends not building it; **the owner decides** (DECISION REQUIRED).
 
 ## Limits
 
