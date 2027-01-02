@@ -1,7 +1,8 @@
 # U2a: passages are data, and an answer check
 
-Status: **APPROVED, sets frozen 2027-01-02.** The design was approved by merging PR 66; the sets and one run by the owner on
-2027-01-02 (§4).
+Status: **RUN 2027-01-02, both parts pass their rules; adoption is the owner's decision.** Results and limits:
+[report](../reports/2027-01-02-upload-u2a-safe-answers.md). The design was approved by merging PR 66; the sets and one run by the owner on
+2027-01-02 (§4). Nothing is switched on.
 Source: ADR-0011 D12; `upload-any-file-plan.md` §7 (row U2a) and §7.1. Applies to upload projects only: corpora, evaluation
 and the default prompt `answer_v3` stay as they are.
 
