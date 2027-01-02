@@ -1,8 +1,8 @@
 # Complete answers from gemma-4-e2b without training
 
 Status: **APPROVED** by the owner on 2026-12-27 (design, 30 questions, thresholds), after both fine-tuning pilots failed
-(`docs/reports/2026-12-27-finetune-gemma-pilots.md`). `dev-v4` is drafted and waits for the owner's review
-(`docs/reviews/evaluation/dev-v4-review.md`). No app code has been changed.
+(`docs/reports/2026-12-27-finetune-gemma-pilots.md`). The owner approved `dev-v4` on
+2027-01-02 (`docs/reviews/evaluation/dev-v4-review.md`). Arms A and B: `docs/plans/answer-v6-dev-check.md`. No app code has been changed.
 
 ## 1. Problem
 

@@ -1,7 +1,7 @@
 """EVAL-003a: run the evaluation questions through one arm and record what came out. Generation only: no scoring.
 
     python scripts/evaluation/run_eval.py --arm A|B --mode retrieval|full --split dev|eval
-        [--questions v1|v2] [--corpus corpus1|corpus2] [--run-id ID] [--max-llm-calls N] [--cases ID,ID]
+        [--questions v1|v2|v3|v4] [--corpus corpus1|corpus2] [--run-id ID] [--max-llm-calls N] [--cases ID,ID]
         [--estimate-only]
 
 `retrieval` mode embeds the questions and searches (no LLM); `full` mode runs the whole pipeline. Both write
@@ -109,6 +109,7 @@ QUESTION_SETS = {
     "v1": QuestionSet(SPLIT_FILES, FREEZE_TAG, SNAPSHOT),
     "v2": QuestionSet({"eval": "eval-v2.jsonl", "dev": "dev-v2.jsonl"}, "eval-freeze-v2.1", None),
     "v3": QuestionSet({"dev": "dev-v3.jsonl"}, "dev-freeze-v3", None),  # dev only: gate calibration (plan §6)
+    "v4": QuestionSet({"dev": "dev-v4.jsonl"}, "dev-freeze-v4", None),  # dev only: complete answers (answer-v6-dev-check.md)
 }
 EXIT_OK, EXIT_ERRORS, EXIT_STOPPED, EXIT_ABORTED = 0, 1, 2, 3
 
