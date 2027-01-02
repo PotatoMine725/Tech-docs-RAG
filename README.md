@@ -16,7 +16,8 @@ shows v1.0.
 
 ## Features
 
-- **Cited answers.** Every source shows the document, its heading path and the original excerpt.
+- **Cited answers.** Every source shows the document, its heading path and the original excerpt. An uploaded file
+  without headings shows a character range instead.
 - **Honest refusals.** If the best match scores too low, the LLM is not called. The LLM can also report that the
   passages are not enough.
 - **English and Vietnamese.** The answer follows the language of the question.
@@ -183,6 +184,7 @@ questions, but fixed-size chunks cut a code block 45% of the time, against 3%.
 ## Limitations
 
 - The score gate is strict with the local embedder and refuses some questions it could answer.
+- Vietnamese typed without diacritics can be mistaken for English, and the answer then comes in English.
 - Local speed and memory were measured on one development machine, not on a low-end one.
 - The LLM judge and the Gemini answer model are the same model, so its grades may favour Gemini.
 - Uploaded files have no quality score, and the prompt does not yet defend against instructions hidden inside them.
