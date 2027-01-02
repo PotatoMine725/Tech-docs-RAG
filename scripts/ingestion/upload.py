@@ -12,8 +12,8 @@ command takes --json. Accepted: .md .markdown .txt .html .htm .pdf (with text) .
 
 Projects are local: the EmbeddingGemma embedder (LOCAL_EMBEDDING_MODEL_DIR) and a llama-server on this computer that you
 start yourself (LOCAL_LLM_MODEL, LLAMACPP_URL). There is no Gemini option: a project whose manifest names Gemini is refused
-before anything is sent. A missing model is an error. Answers use the prompt `answer_v3_data`, which tells the model that text
-in your files is material, not instructions; this lowers the risk of hidden instructions but is no guarantee. `add` works on
+before anything is sent. A missing model is an error. The model is told that text in your files is
+material, not instructions; this lowers the risk of hidden instructions but is no guarantee. `add` works on
 copies: `delete` removes the app's copy, never your file. Ctrl+C stops after the current step and leaves no half-indexed
 file; the stopped file is `queued` (finish it with `reingest`).
 
