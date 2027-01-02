@@ -471,3 +471,7 @@ def test_v3_and_v4_are_dev_only_and_checked_against_their_freeze_tag(project, no
     code, out, _ = go(project, "--arm", "A", "--mode", "retrieval", "--split", "dev", "--questions", f"v{version}",
                       "--corpus", "corpus1", "--run-id", f"v{version}", services=FakeServices())
     assert code == 0 and "2 cases of corpus1" in out and f"dev-freeze-v{version}" in out
+    _write_jsonl(questions / f"dev-v{version}.jsonl", dev[:1])
+    code, _, err = go(project, "--arm", "A", "--mode", "retrieval", "--split", "dev", "--questions", f"v{version}",
+                      "--corpus", "corpus1", "--run-id", f"v{version}", services=FakeServices())
+    assert code == 3 and "differs from its frozen version" in err

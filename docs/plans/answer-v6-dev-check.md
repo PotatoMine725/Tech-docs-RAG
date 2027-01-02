@@ -12,7 +12,8 @@ brevity must not drop a fact. Nothing else changes. It was written without any m
 
 ## Runs
 
-- **Arms:** A = `answer_v3`, B = `answer_v6`. Both are run now on the same commit; older runs are not reused, because the
+- **Arms:** A = `answer_v3`, B = `answer_v6`, set per run with `ANSWER_PROMPT_VERSION` and recorded in `run.json`
+  (`run_eval.py --arm` is the chunking arm and stays `A`). Both are run now on the same commit; older runs are not reused, because the
   index search depth and the app code have changed since.
 - **Model and runtime:** `gemma-4-e2b-it-q4_k_m`; `llama-server -c 4096 -t 4 -ngl 0 --parallel 1 --jinja --seed 42 --cache-ram 0`.
 - **Retrieval:** EmbeddingGemma fp32 @768, hybrid, chunker A, no reranker, gate off (`INSUFFICIENT_SCORE_THRESHOLD=-1`).

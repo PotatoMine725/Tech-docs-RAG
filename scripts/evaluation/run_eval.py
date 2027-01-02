@@ -12,7 +12,8 @@ leaves its error line and its ok line.
 
 Before it does anything else the script checks BOTH frozen question files of the question set and records its tag:
 v1 against the hashes in docs/snapshots/evaluation/eval-v1.md (tag eval-freeze-v1); v2 (benchmark v2, ADR-0008) byte
-for byte against the files at the tag eval-freeze-v2.1 (git), refusing to run while the tag is missing.
+for byte against the files at the tag eval-freeze-v2.1 (git), refusing to run while the tag is missing. v3 and v4 hold
+one dev file each, checked the same way against the tags dev-freeze-v3 and dev-freeze-v4.
 Corpus (ADR-0008): a run searches one corpus's indexes (--corpus, default CORPUS from the environment, else corpus1)
 and takes only the cases whose `corpus` field names it (v1 cases have none: corpus1); a --cases id of the other corpus
 is refused. v2 mixes both corpora, so it needs one run per corpus. The corpus is recorded in RunConfig. Then it prints an estimate (uncached query
