@@ -5,6 +5,9 @@ mapped to real evidence. Built at QC-001, from `docs/plans/master-plan.md` §9 (
 states what actually exists, with a link to each piece of evidence). Any row not met is fixed before this file is
 written, or listed as a limitation instead of a false "met".
 
+**README sections:** every "README §" below means the v1.0 README, kept in
+[`readme-v1.0-submission.md`](../../snapshots/readme-v1.0-submission.md). The root README was rewritten later.
+
 ## Challenge
 
 | Requirement | Met | Evidence |
