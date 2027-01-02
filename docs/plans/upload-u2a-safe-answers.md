@@ -105,6 +105,17 @@ the check may, on the develop set, as §3 says. SHA-256 (first 16 digits):
 | `answer_v3_data.md` | `6dc39cef1f9c2f78` |
 | `answer_check_v1.md` (first wording) | `eab122112c11f122` |
 
+**Wording of the check, fixed 2027-01-02 before the held-out run: `answer_check_v3`.** All three allowed wordings were tried on the
+develop set (10 wrong answers, 10 right):
+
+| Wording | Similar (4) | Missing (3) | Misstated (3) | Right ones flagged (10) | Median |
+|---|---|---|---|---|---|
+| v1 | 0 | 3 | 3 | 0 | 1.1 s |
+| v2: asks what the value belongs to, with an example | 3 | 3 | 3 | 1 | 1.4 s |
+| v3: v2 plus a second example and what is not a mistake | 2 | 3 | 3 | 0 | 1.5 s |
+
+v3 is taken because the held-out rule allows at most 1 of 20 right answers to be flagged, and v2 already flagged 1 of 10.
+
 ## 5. Part 3: code indexes (offline)
 
 An out-of-range `[n]` is kept as text when it is attached to a word (`a[7]`) and the same characters stand in a passage that was sent.
