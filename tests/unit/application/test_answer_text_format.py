@@ -110,8 +110,8 @@ def test_empty_reply_is_a_generation_error(text):
         parse_answer_text(text)
 
 
-@pytest.mark.parametrize("version", ["answer_v4", "answer_v5"])
-def test_answer_v4_v5_templates_are_text_format_with_all_placeholders(version):
+@pytest.mark.parametrize("version", ["answer_v4", "answer_v5", "answer_v6"])
+def test_answer_v4_to_v6_templates_are_text_format_with_all_placeholders(version):
     from pathlib import Path
 
     from knowledge_assistant.application.generation.prompt_builder import PromptBuilder

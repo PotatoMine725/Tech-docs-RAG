@@ -1,5 +1,5 @@
 # dev-v4: 30 dev-split questions (tuning only, never reported) for docs/plans/complete-answers-without-training.md:
-# does a local answer state every fact the question asks for? DRAFT, owner review pending.
+# does a local answer state every fact the question asks for? Approved by the owner 2027-01-02.
 # Same compact schema as drafts-v3/dev-v3.yaml, plus:
 #   question_type: several_parts (12) / one_part with 2-4 required points (12) / partly_missing (6);
 #   missing_part (partly_missing only): the part the documents do not answer, with zero_hit_terms as its absence proof.
@@ -8,7 +8,7 @@
 
 # ---------------------------------------------------------------- several parts
 - id: Q4-DEV-001
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: B_en_on_en
@@ -36,7 +36,7 @@
   concepts: ["stub", "mock", "fake"]
 
 - id: Q4-DEV-002
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: B_en_on_en
@@ -64,7 +64,7 @@
   concepts: ["server exception handling", "response headers"]
 
 - id: Q4-DEV-003
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: B_en_on_en
@@ -92,7 +92,7 @@
   concepts: ["relational pattern"]
 
 - id: Q4-DEV-004
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: B_en_on_en
@@ -120,7 +120,7 @@
   concepts: ["RequestServices", "scoped service", "constructor injection"]
 
 - id: Q4-DEV-005
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: B_en_on_en
@@ -145,7 +145,7 @@
   concepts: ["UC 13", "reject class", "history"]
 
 - id: Q4-DEV-006
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: B_en_on_en
@@ -171,7 +171,7 @@
   concepts: ["UC 27", "UC 31", "roles"]
 
 - id: Q4-DEV-007
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: C_vi_on_en
@@ -200,7 +200,7 @@
   concepts: ["startup exception", "hosting layer"]
 
 - id: Q4-DEV-008
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: C_vi_on_en
@@ -228,7 +228,7 @@
   concepts: ["var", "type inference"]
 
 - id: Q4-DEV-009
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: C_vi_on_en
@@ -255,7 +255,7 @@
   concepts: ["optional route parameter", "routing diagnostics"]
 
 - id: Q4-DEV-010
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: C_vi_on_en
@@ -283,7 +283,7 @@
   concepts: ["TDD", "[Fact]", "dotnet test"]
 
 - id: Q4-DEV-011
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: D_vi_on_mixed
@@ -310,7 +310,7 @@
   concepts: ["Sprint 1", "ADR-002", "ADR-004"]
 
 - id: Q4-DEV-012
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: several_parts
   category: D_vi_on_mixed
@@ -338,7 +338,7 @@
 
 # ---------------------------------------------------------------- one part, 2-4 required points
 - id: Q4-DEV-013
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: B_en_on_en
@@ -366,7 +366,7 @@
   concepts: ["service design", "dependency injection"]
 
 - id: Q4-DEV-014
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: B_en_on_en
@@ -396,7 +396,7 @@
   concepts: ["controllers", "error handling"]
 
 - id: Q4-DEV-015
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: B_en_on_en
@@ -424,7 +424,7 @@
   concepts: ["Setup", "Teardown", "helper method"]
 
 - id: Q4-DEV-016
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: B_en_on_en
@@ -454,7 +454,7 @@
   concepts: ["class", "reference semantics"]
 
 - id: Q4-DEV-017
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: B_en_on_en
@@ -481,7 +481,7 @@
   concepts: ["Screen 4", "new class"]
 
 - id: Q4-DEV-018
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: B_en_on_en
@@ -510,7 +510,7 @@
   concepts: ["Class Admin", "roles"]
 
 - id: Q4-DEV-019
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: C_vi_on_en
@@ -538,7 +538,7 @@
   concepts: ["routing performance", "complex segments"]
 
 - id: Q4-DEV-020
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: C_vi_on_en
@@ -568,7 +568,7 @@
   concepts: ["migration", "Minimal APIs"]
 
 - id: Q4-DEV-021
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: C_vi_on_en
@@ -596,7 +596,7 @@
   concepts: ["integration test", "unit test"]
 
 - id: Q4-DEV-022
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: C_vi_on_en
@@ -622,7 +622,7 @@
   concepts: ["union type", "pattern matching"]
 
 - id: Q4-DEV-023
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: A_vi_on_vi
@@ -651,7 +651,7 @@
   concepts: ["thông số chỉ thị", "động cơ đốt trong"]
 
 - id: Q4-DEV-024
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: one_part
   category: A_vi_on_vi
@@ -681,7 +681,7 @@
 
 # ---------------------------------------------------------------- one part of the question is not in the documents
 - id: Q4-DEV-025
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: partly_missing
   category: B_en_on_en
@@ -710,7 +710,7 @@
   concepts: ["GetAwaiter().GetResult()", "blocking"]
 
 - id: Q4-DEV-026
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: partly_missing
   category: B_en_on_en
@@ -740,7 +740,7 @@
   concepts: ["test logic", "xUnit"]
 
 - id: Q4-DEV-027
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: partly_missing
   category: B_en_on_en
@@ -769,7 +769,7 @@
   concepts: ["UC1", "login validation"]
 
 - id: Q4-DEV-028
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: partly_missing
   category: C_vi_on_en
@@ -799,7 +799,7 @@
   concepts: ["database error page", "EF Core migrations"]
 
 - id: Q4-DEV-029
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: partly_missing
   category: C_vi_on_en
@@ -828,7 +828,7 @@
   concepts: ["integer literal", "0x", "0b"]
 
 - id: Q4-DEV-030
-  review_status: draft
+  review_status: approved  # owner 2027-01-02 ("ok hết")
   split: dev
   question_type: partly_missing
   category: D_vi_on_mixed
