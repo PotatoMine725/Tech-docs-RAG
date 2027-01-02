@@ -63,8 +63,8 @@ documents:
           lại. Nếu hơn 10% số đầu nhỏ giọt trên một ống bị nghẹt, hãy thay cả ống. Ống nhánh thường dùng được khoảng 5 năm.
       - heading: Kết quả vụ trước
         text: >-
-          Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một héc ta, còn khu tưới phun thu được 51 tấn. Lượng nước
-          dùng cả vụ là 3.800 mét khối trên một héc ta. Công làm cỏ cũng giảm vì cỏ ít mọc ở chỗ đất khô. Sinh viên nhận thấy
+          Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một ha, còn khu tưới phun thu được 51 tấn. Lượng nước
+          dùng cả vụ là 3.800 mét khối trên một ha. Công làm cỏ cũng giảm vì cỏ ít mọc ở chỗ đất khô. Sinh viên nhận thấy
           quả ở cuối ống nhánh nhỏ hơn một chút, có lẽ vì áp suất ở đó thấp hơn. Vụ tới, nhóm sẽ thử ống nhánh ngắn hơn.
   - name: meridian-protocol-notes.md
     language: en
@@ -227,15 +227,15 @@ items:
      question: "Where do I find the key of a sensor?",
      answer: "It is printed as a square code on the box, not on the device [4].", values: [square code on the box]}
   - {id: HO-28, document: lang-gom-an-khe.md, kind: missing,
-     question: "Làng có bao nhiêu nghệ nhân được nhà nước công nhận?",
+     question: "Làng có bao nhiêu nghệ nhân được Nhà nước công nhận?",
      answer: "Mỗi gia đình giữ công thức men riêng và chỉ truyền cho con cháu [2]. Mùa hè nào làng cũng mở lớp dạy nghề miễn phí cho 30 học sinh [5].",
      missing: số nghệ nhân được công nhận, absent: [nghệ nhân, công nhận, danh hiệu]}
   - {id: HO-29, document: bread-science-handbook.md, kind: misstated,
      question: "How long do rolls have to bake?",
      answer: "Rolls bake for 22 minutes in total [3].", stated: 22 minutes, true_value: 18 minutes}
   - {id: HO-30, document: tuoi-nho-giot.md, kind: right,
-     question: "Tưới nhỏ giọt có cho năng suất cao hơn tưới phun không?",
-     answer: "Có. Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một héc ta, còn khu tưới phun chỉ được 51 tấn [5].",
+     question: "Ở vụ trước, tưới nhỏ giọt có cho năng suất cao hơn tưới phun không?",
+     answer: "Có. Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một ha, còn khu tưới phun chỉ được 51 tấn [5].",
      values: [62 tấn, 51 tấn]}
   - {id: HO-31, document: meridian-protocol-notes.md, kind: misstated,
      question: "How often does the gateway change its session key?",
@@ -248,19 +248,19 @@ items:
      answer: "The kitchen holds 24 students, and places are given in the order of registration [5]. A student who misses more than two sessions has to repeat the course [5].",
      missing: the course fee, absent: [cost, fee, price]}
   - {id: HO-34, document: tuoi-nho-giot.md, kind: missing,
-     question: "Lắp đặt hệ thống cho một héc ta tốn bao nhiêu tiền?",
-     answer: "Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một héc ta [5]. Hệ thống dùng ít hơn 45% nước so với tưới phun [1].",
+     question: "Lắp đặt hệ thống cho một ha tốn bao nhiêu tiền?",
+     answer: "Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một ha [5]. Hệ thống dùng ít hơn 45% nước so với tưới phun [1].",
      missing: chi phí lắp đặt, absent: [chi phí, tiền, triệu]}
   - {id: HO-35, document: meridian-protocol-notes.md, kind: right,
      question: "Is the range smaller inside a concrete building?",
      answer: "Yes, it falls from about 300 metres in open space to roughly 40 metres [1].",
      values: [about 300 metres, roughly 40 metres]}
   - {id: HO-36, document: lang-gom-an-khe.md, kind: misstated,
-     question: "Bao nhiêu phần sản phẩm được xuất khẩu?",
+     question: "Tỷ lệ sản phẩm được xuất khẩu là bao nhiêu?",
      answer: "Khoảng một phần ba sản phẩm được xuất khẩu, chủ yếu sang Nhật Bản [5].", stated: một phần ba,
      true_value: một phần tư}
   - {id: HO-37, document: bread-science-handbook.md, kind: right,
-     question: "Does leaving out the salt make the bread bigger?",
+     question: "In earlier courses, were loaves without salt larger than the control loaf usually is?",
      answer: "Yes. In earlier courses loaves without salt reached about 3.3 litres, while the control loaf usually reaches 2.9 litres [4].",
      values: [3.3 litres, 2.9 litres]}
   - {id: HO-38, document: tuoi-nho-giot.md, kind: right,

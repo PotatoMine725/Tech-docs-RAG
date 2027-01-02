@@ -50,12 +50,17 @@ def passages(document: dict) -> tuple[RetrievedChunk, ...]:
         chunker_config="generated"), rank, 1 - rank / 100) for rank, section in enumerate(document["sections"], start=1))
 
 
+# 3 giờ 15, 3 giờ 15 phút, 03:15, 3h15, 3g15
+_CLOCK = re.compile(r"(?<![\w:])0?(\d{1,2})\s*(?:giờ|[:hg])\s*([0-5]\d)(?:\s*phút)?(?![\w:])")
+
+
 def _plain(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+    """Lower case, single spaces, and clock times written one way."""
+    return _CLOCK.sub(r"\1 giờ \2", " ".join(unicodedata.normalize("NFC", text).casefold().split()))
 
 
 def contains(text: str, value: str) -> bool:
-    """`value` as whole words, whatever the letter case and spacing."""
+    """`value` as whole words, whatever the letter case, the spacing and the way a clock time is written."""
     return re.search(rf"(?<!\w){re.escape(_plain(str(value)))}(?!\w)", _plain(text)) is not None
 
 
