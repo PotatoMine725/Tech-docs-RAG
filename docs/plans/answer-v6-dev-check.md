@@ -2,7 +2,8 @@
 
 Status: **fixed before any `answer_v6` run** (2027-01-02). It fills in step 3 of
 `docs/plans/complete-answers-without-training.md`, which the owner approved on 2026-12-27. Later changes are amendments,
-reported as post-hoc.
+reported as post-hoc. **Done 2027-01-02:** `answer_v6` does not win, see
+`docs/reports/2027-01-02-answer-v6-dev-check.md`.
 
 ## Change
 

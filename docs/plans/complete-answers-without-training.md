@@ -2,7 +2,8 @@
 
 Status: **APPROVED** by the owner on 2026-12-27 (design, 30 questions, thresholds), after both fine-tuning pilots failed
 (`docs/reports/2026-12-27-finetune-gemma-pilots.md`). The owner approved `dev-v4` on
-2027-01-02 (`docs/reviews/evaluation/dev-v4-review.md`). Arms A and B: `docs/plans/answer-v6-dev-check.md`. No app code has been changed.
+2027-01-02 (`docs/reviews/evaluation/dev-v4-review.md`). Arms A and B: `docs/plans/answer-v6-dev-check.md`; result: B does not win
+(`docs/reports/2027-01-02-answer-v6-dev-check.md`), arm C waits for the owner. No app code has been changed.
 
 ## 1. Problem
 
