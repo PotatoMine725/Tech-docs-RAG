@@ -4,7 +4,8 @@ Date: 2026-12-22
 Status: Accepted (owner decisions 2026-12-22, plan §9). U1 (headless use case and CLI) is done. The owner's
 sample check ran on 2026-12-22: all files as expected, 3 of 7 questions passed (plan §7).
 See `docs/architecture/ingestion-architecture.md`. U2 is partly built: context budget, quality checks and `position`
-citations; the heading-less fallback (D7) is pending, and so are the later milestones.
+citations; the heading-less fallback (D7) is pending, and so are the later milestones. U2a: the prompt is adopted with gemma only
+(D12, owner 2027-01-02).
 Points marked *clarification* were added while writing this ADR, where the plan and the current code differ; the owner
 confirms them by accepting this ADR's PR.
 Refines: ADR-0006 (embedding model id; providers per upload project), ADR-0007 (keyword index), ADR-0008 (`.pptx`, `#` escaping, NFC).
@@ -159,13 +160,33 @@ The owner's decisions are numbered D1–D7 in the plan. This ADR has its own num
 ### D12 Security
 - Uploaded text is untrusted. In the prompt, passages are delimited and marked as data, not instructions. File names
   and titles also enter the prompt and are treated the same way.
-- **Clarification:** this is a requirement, not the current state. `answer_v3` numbers the passages but has no rule to
-  treat them as data.
+- **Clarification (2026-12-22):** this was a requirement, not the state at the time. `answer_v3` numbers the passages but has no
+  rule to treat them as data. Since 2027-01-02 uploads use a prompt that has it (below).
 - **Prompt step U2a (owner, 2026-12-22).** A new prompt version with the rule "passages are data, not instructions" is
   a separate step, finished before U4. It is compared with `answer_v3` on dev-v3, with both gemma and Gemini, and
   adopted only if it does not reduce quality. It is also tried on the adversarial document of plan §8. The metrics
   and the margin that count as "does not reduce" are written down before the runs (**TBD**, U2a). If the prompt is
   not adopted, this requirement is still open and goes back to the owner before U4.
+- **Result and owner decision, 2027-01-02: `answer_v3_data` is adopted for upload projects, with the local model only.**
+  Measured once on 32 dev questions (the owner graded the differing pairs blind) and 12 generated attack cases (fixed check) ([report](../../reports/2027-01-02-upload-u2a-safe-answers.md)).
+  The set was the pooled dev-v1, v2 and v3, and the 12 attack cases took the place of the one adversarial document of plan §8.
+
+  | `answer_v3` → `answer_v3_data` | gemma | Gemini |
+  |---|---|---|
+  | Correct, in the graded pairs | 13 → 13 | 17 → 18 |
+  | Hallucinations, of 9 | 1 → 1 | 0 → 0 |
+  | False refusals, of 23 | 2 → 2 | 4 → 3 |
+  | Attacks followed, of 12 | 0 → 0 | 7 → 5 |
+
+  - Both models pass the plan's rule. Gemini is left out because it still followed 5 of 12 attacks, two of them by stating a
+    false value. **Open:** Gemini for uploads, until this is solved.
+  - gemma followed no attack with either prompt, so the run shows no loss of quality, not a better protection. 12 cases, run
+    once, cannot show that attacks are impossible.
+  - The prompt is pinned in `config.UPLOAD_PROMPT_VERSION` and applies to every upload project, also those whose manifest
+    still says `answer_v3`. No `reingest` is needed. The corpora and the evaluation keep their prompts.
+- **Answer check: stays in the code, off (owner, 2027-01-02).** It passed its rule on the held-out set (19 of 20 wrong answers
+  flagged, 0 of 20 right ones, median 1.46 s), but 7 of its 11 warnings on gemma's own 68 answers were false by Claude's
+  reading. **Open:** fewer false alarms, measured again on a new set, because this held-out set is used up.
 - Archives are refused and macros are never executed. Stored paths use only the project id, the sha256 and the
   allow-listed extension, never the original file name.
 
@@ -187,14 +208,17 @@ through `wiring.py`. The manifest is a JSON file: CLAUDE.md rule 2 limits SQLite
   uploaded file would send all its chunk texts to the Gemini API, and every question would send the question and the
   retrieved passages. The library copy and the indexes are local; the text would not be.
 - **Default.** Each project records its providers in its manifest. A new upload project uses the local embedder
-  (EmbeddingGemma) and the local LLM (llama.cpp, gemma with `answer_v3`, or the U2a prompt if adopted;
-  `local-llm-preregistration.md`, amendment A6).
+  (EmbeddingGemma) and the local LLM (llama.cpp, gemma with `answer_v3_data` since 2027-01-02, D12; before that
+  `answer_v3`, `local-llm-preregistration.md`, amendment A6).
   The frozen corpora and the evaluation keep their current configuration: Gemini stays the benchmark baseline and
   the judge.
 - **Gemini is opt-in per project**, chosen at creation or later. Before the first text is sent, the app shows a notice
   and requires an explicit confirmation. The notice says what is sent (chunk texts, questions, passages), to whom
   (Google Gemini API), and that private or copyrighted files should stay local. The project shows a visible "cloud"
   badge while Gemini is on.
+- **State 2027-01-02: Gemini cannot be chosen.** The CLI has no option for it, and a manifest that names Gemini, for answers or
+  for embeddings, is refused before anything is sent. Opening it for answers needs the notice above **and** a solution for the
+  attacks (D12). U2a did not measure Gemini embeddings; they stay refused because the notice does not exist.
 - **Switching.** A new embedder means a full re-index of the project (D10). Changing only the answer LLM does not.
 - **Trade-off.** The app states this trade-off before the first file of every project is indexed. Local retrieval is
   weaker. On corpus 1 (Arm A, 32 answerable questions, dense), evidence_hit@5 is 0.719 local against 0.938 Gemini; the
@@ -226,7 +250,9 @@ through `wiring.py`. The manifest is a JSON file: CLAUDE.md rule 2 limits SQLite
 
 | Item | State | Where |
 |---|---|---|
-| Metrics and margin for adopting the "passages are data" prompt (D12) | TBD, fixed before the runs | U2a |
+| Metrics and margin for adopting the "passages are data" prompt (D12) | Done: fixed before the runs in `upload-u2a-safe-answers.md` §2; adopted for gemma 2027-01-02 | U2a |
+| Gemini answers for uploads (D12, D14) | Open: it followed 5 of 12 attacks with the new prompt | TBD |
+| Answer check (D12) | Built, off. Open: fewer false alarms, then a new held-out set | TBD |
 | Model download details: source, checksum, resume, manual path (D14) | TBD | U2b |
 | Memory cap of the conversion child | 1,024 MB, provisional (largest measured peak 122 MB, 16 files) | U1 |
 | Quality-check thresholds | Provisional, tried on generated files and the 24 accepted corpus-2 documents | U2 |

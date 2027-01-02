@@ -92,7 +92,7 @@ def test_ask_answers_with_the_uploaded_file_as_source(run, tmp_path, monkeypatch
     run("add", project, write(tmp_path, "retry.md", MARKDOWN))
     result = _json(run("ask", project, "How do I retry?", "--json"))
     assert result["citations"][0]["document_name"] == "retry.md"
-    assert result["project"] == project and result["prompt_version"] == "answer_v3"
+    assert result["project"] == project and result["prompt_version"] == "answer_v3_data"
     assert result["model_used"] == "local-model" and urls == [*COUNT_URLS, CHAT_URL]
     assert result["dropped_passages"] == [] == result["retrieved_not_cited"]
     assert result["answer_cut"] is False is result["no_source_cited"]
@@ -186,13 +186,17 @@ def test_cancel_gives_130_and_leaves_the_file_queued(run, tmp_path):
     assert [f["status"] for f in _json(run("list", project, "--json"))["files"]] == ["queued"]
 
 
-@pytest.mark.parametrize("command", [["list"], ["add", "x.md"], ["ask", "q"], ["delete", "u-000000000000"]])
-def test_a_project_that_names_gemini_is_refused_by_every_command(run, command):
+@pytest.mark.parametrize("provider", ['"llamacpp"', '"embeddinggemma"'])
+@pytest.mark.parametrize("command", [["list"], ["add", "x.md"], ["ask", "q"], *(
+    [name, "u-000000000000"] for name in ("delete", "enable", "disable"))])
+def test_a_project_that_names_gemini_is_refused_by_every_command(run, monkeypatch, command, provider):
+    urls = _sent(monkeypatch)
     project = _create(run)
     manifest = composition.open_upload_library(project).paths.manifest
-    manifest.write_text(manifest.read_text(encoding="utf-8").replace('"llamacpp"', '"gemini"'), encoding="utf-8")
+    manifest.write_text(manifest.read_text(encoding="utf-8").replace(provider, '"gemini"'), encoding="utf-8")
     code, _, err = run(command[0], project, *command[1:])
-    assert code == 4 and "local only" in err
+    assert code == 4 and "local only" in err and urls == []
+    assert "instructions hidden in a file" in err and "nothing was sent" in err and "create a new project" in err
 
 
 def test_there_is_no_gemini_option(capsys):

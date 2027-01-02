@@ -122,14 +122,31 @@ def test_mode_prompt_gate_and_reranker_come_from_the_project_not_the_environment
     with composition.open_project_answer_service(library) as service:
         assert service.threshold == GATE_THRESHOLDS["embeddinggemma"] == 0.5417
         assert service._retriever.mode == "hybrid" and service._retriever._reranker is None
-        assert service.ask("How do I retry?").prompt_version == "answer_v3"
+        assert service.ask("How do I retry?").prompt_version == "answer_v3_data"
+        assert service.answer_check is None  # owner, 2027-01-02: off until it raises fewer false alarms
+
+
+def test_a_project_made_before_the_data_prompt_gets_it_without_a_reingest(hostile, monkeypatch):
+    monkeypatch.setattr(composition, "EmbeddingGemmaEmbedder", LocalModel)
+    prompts = []
+    _sent(monkeypatch, prompts=prompts)
+    library, file = _project_with_a_file(hostile)
+    manifest = library.paths.manifest
+    manifest.write_text(manifest.read_text(encoding="utf-8").replace('"answer_v3_data"', '"answer_v3"'), encoding="utf-8")
+    old = manifest.read_bytes()
+    assert b'"answer_v3"' in old
+    with composition.open_project_answer_service(composition.open_upload_library(library.paths.project_id)) as service:
+        result = service.ask("How do I retry?")
+    assert result.prompt_version == "answer_v3_data" and result.citations[0].source_id == file.source_id
+    assert "=== BEGIN FILE TEXT ===" in prompts[0]
+    assert manifest.read_bytes() == old  # asking writes nothing
 
 
 def test_the_manifest_records_what_the_project_runs_on(hostile):
     library = composition.create_upload_project("p")
     settings = json.loads(library.paths.manifest.read_text(encoding="utf-8"))["settings"]
     assert settings == {"embedding_provider": "embeddinggemma", "llm_provider": "llamacpp",
-                        "chunker_config": "header-1600", "retrieval_mode": "hybrid", "prompt_version": "answer_v3"}
+                        "chunker_config": "header-1600", "retrieval_mode": "hybrid", "prompt_version": "answer_v3_data"}
 
 
 @pytest.mark.parametrize("field", ["embedding_provider", "llm_provider"])

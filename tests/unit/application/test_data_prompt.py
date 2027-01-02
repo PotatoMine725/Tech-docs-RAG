@@ -1,10 +1,11 @@
-"""U2a part 1: `answer_v3_data` marks the passages as data. It is not switched on anywhere."""
+"""U2a part 1: `answer_v3_data` marks the passages as data. Upload projects use it (owner, 2027-01-02)."""
 import re
 from pathlib import Path
 
 import pytest
 
 from knowledge_assistant.application.generation.prompt_builder import PASSAGES_END, PASSAGES_START, PromptBuilder
+from knowledge_assistant.config import UPLOAD_PROMPT_VERSION
 from knowledge_assistant.core.models import RetrievedChunk
 from tests.fakes import make_chunk
 
@@ -45,8 +46,8 @@ def test_other_text_is_not_changed():
     assert body in _build(body=body)
 
 
-def test_todays_prompt_does_not_change_marker_lines_and_no_setting_uses_the_new_prompt():
+def test_the_corpus_prompt_does_not_change_marker_lines_and_only_the_upload_setting_names_the_new_prompt():
     assert PASSAGES_END in _build(body=PASSAGES_END, version="answer_v3")
-    used = [p for folder in ("src", "scripts/ingestion") for p in (ROOT / folder).rglob("*.py")
+    used = [p.name for folder in ("src", "scripts/ingestion") for p in (ROOT / folder).rglob("*.py")
             if "answer_v3_data" in p.read_text(encoding="utf-8")]
-    assert used == []
+    assert used == ["config.py"] and UPLOAD_PROMPT_VERSION == "answer_v3_data"

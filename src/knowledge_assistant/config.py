@@ -525,6 +525,10 @@ class RetrievalSettings:
 # INSUFFICIENT_SCORE_THRESHOLD after tuning that configuration with the same rule.
 GATE_THRESHOLDS = {"gemini": 0.686, "embeddinggemma": 0.5417}
 
+# Prompt of every upload project, old and new, with the local model only (owner decision 2027-01-02, ADR-0011 D12). Not read
+# from ANSWER_PROMPT_VERSION, which belongs to the corpora.
+UPLOAD_PROMPT_VERSION = "answer_v3_data"
+
 RETRIEVAL_MODES = ("dense", "sparse", "hybrid")  # same values as application.retrieval.retrieve.RETRIEVAL_MODES
 
 

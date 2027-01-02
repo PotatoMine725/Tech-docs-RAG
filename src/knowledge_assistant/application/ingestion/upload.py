@@ -18,6 +18,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+from knowledge_assistant.config import UPLOAD_PROMPT_VERSION
 from knowledge_assistant.core.exceptions import (
     ConfigurationError,
     ConversionError,
@@ -43,9 +44,9 @@ KEYWORD_BATCH = 500
 NAME_LIMIT = 100
 SOURCE_ID_DIGITS = 12
 
-# A new project is local (ADR-0011 D14). gemma + answer_v3 is the measured pair (local-llm-preregistration.md, A6).
+# A new project is local (ADR-0011 D14). gemma with the upload prompt: docs/reports/2027-01-02-upload-u2a-safe-answers.md
 LOCAL_SETTINGS = ProjectSettings(embedding_provider="embeddinggemma", llm_provider="llamacpp",
-                                 chunker_config="header-1600", retrieval_mode="hybrid", prompt_version="answer_v3")
+                                 chunker_config="header-1600", retrieval_mode="hybrid", prompt_version=UPLOAD_PROMPT_VERSION)
 
 # (embedding model id, create it when missing) -> the project's vector store for that model, or None
 OpenStore = Callable[[str, bool], VectorStore | None]
@@ -84,7 +85,10 @@ def ensure_local(project: UploadProject) -> None:
     used = (project.settings.embedding_provider, project.settings.llm_provider)
     if used != (LOCAL_SETTINGS.embedding_provider, LOCAL_SETTINGS.llm_provider):
         raise ConfigurationError(f"project {project.project_id} names the providers {' and '.join(map(repr, used))}; "
-                                 "upload projects are local only for now (embeddinggemma and llamacpp), nothing was sent")
+                                 "upload projects are local only for now (embeddinggemma and llamacpp), nothing was sent. Gemini "
+                                 "is not available for uploaded files: there is no step yet that asks for your consent, and in "
+                                 "a test it still followed instructions hidden in a file. Instead, create a new project, which "
+                                 "uses the models on this computer, and add the files there")
 
 
 def needs_reindex(file: LibraryFile, model_id: str) -> bool:

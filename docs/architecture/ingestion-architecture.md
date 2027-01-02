@@ -74,7 +74,8 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
   unanswerable questions, with it 4 of 13 answerable ones are refused (`docs/reports/2026-12-22-upload-gate-check.md`).
 - **Text encoding.** Uploaded `.txt` and `.html` are decoded as UTF-8, which validation has checked. Without this,
   MarkItDown guesses the encoding of `.txt` files. The option is off for the corpora, so their text does not change.
-- **Privacy (D14).** Providers, retrieval mode and prompt come from the manifest. A manifest that names Gemini is refused.
+- **Privacy (D14).** Providers and retrieval mode come from the manifest. The prompt is `config.UPLOAD_PROMPT_VERSION`
+  for every project, whatever its manifest says. A manifest that names Gemini, for answers or embeddings, is refused.
   `LLAMACPP_URL` must be on this machine, and the request ignores a configured HTTP proxy.
 - **Quality checks (U2).** For a PDF the child first reads every page with pdfminer.six, the engine MarkItDown uses: it
   refuses a file that needs a password, stops at a scan (`needs_ocr`) before converting it, and counts pages and images. Then
@@ -89,4 +90,4 @@ user file -> FileUploadValidator -> library/<sha256>.<ext> -> conversion child -
 - **Text before the first heading.** `ChildProcessConverter.to_document` puts a level-0 section with an empty heading path in
   front of the H1-H3 sections. The shared chunker, `section_spans` and the corpora are unchanged, so corpus 2 still leaves
   such text out.
-- **Not built yet:** the heading-less fallback chunking (U2), switching on the "passages are data" prompt and the answer check (U2a: both written, neither measured), starting `llama-server` (U2b), page/slide/sheet (U3), the GUI (U4).
+- **Not built yet:** the heading-less fallback chunking (U2), Gemini for uploads, switching on the answer check (U2a: measured, off because of false alarms), starting `llama-server` (U2b), page/slide/sheet (U3), the GUI (U4).

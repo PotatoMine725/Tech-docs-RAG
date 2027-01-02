@@ -19,7 +19,7 @@ Three things the pass does not say:
   out of 12, one run each, can also be chance.
 - **The check raises more false alarms on real answers than on the held-out set:** 7 of gemma's 68 answers by Claude's reading, against 0 of 20.
 
-Nothing is switched on. Adoption is the owner's decision and is recorded in ADR-0011.
+**Owner decision, 2027-01-02:** the prompt is used for upload projects with gemma only; the check stays off (§5, ADR-0011 D12).
 
 ## 2. Part 1: the prompt
 
@@ -111,8 +111,11 @@ expected answer, without prompt names; Claude already knew the owner's grades of
 - Before grading, Claude saw the prompt name of one answer in a log (Gemini, ATT-12). It is not in the grading sheet.
 - The owner's grades were entered in `grades.csv` by Claude, from the values relayed by the project's assistant, with the owner's approval.
 
-## 5. For the owner to decide
+## 5. Owner decision, 2027-01-02
 
-1. Adopt `answer_v3_data` for upload projects, with both models or with gemma only. By the plan's rule both qualify; the 5 attacks Gemini
-   still follows are the reason to consider gemma only.
-2. Adopt the answer check for upload projects with gemma, knowing that most of its warnings on these real answers were false.
+1. **`answer_v3_data` is adopted for upload projects, with gemma only.** By the plan's rule both models qualify; Gemini is left out
+   because it still followed 5 of 12 attacks.
+2. **The answer check stays off**, so that its false alarms can be reduced first.
+
+Still open: Gemini for uploads, until the attacks are solved; and the check, to be measured again on a new set, because this
+held-out set is used up.
