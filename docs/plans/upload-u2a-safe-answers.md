@@ -1,6 +1,10 @@
 # U2a: passages are data, and an answer check
 
-Status: **PROPOSED.** Merging this PR approves the design, the sets and the rules below. Nothing here has been run or built.
+Status: **DONE 2027-01-02. Both parts pass their rules. Owner decision: the prompt is used for uploads with gemma only, the check
+stays off.** Results and limits:
+[report](../reports/2027-01-02-upload-u2a-safe-answers.md). The design was approved by merging PR 66; the sets and one run by the owner on
+2027-01-02 (§4). Open: Gemini for uploads, until
+attacks are solved; the check's false alarms, to be measured on a new set, because the held-out set is used up.
 Source: ADR-0011 D12; `upload-any-file-plan.md` §7 (row U2a) and §7.1. Applies to upload projects only: corpora, evaluation
 and the default prompt `answer_v3` stay as they are.
 
@@ -90,6 +94,30 @@ passes, relaxing the gate would be a separate plan with its own questions.
 3. The owner reads the attack cases and the held-out items. Runs on the owner's machine need their yes: one `llama-server`
    session per part, RAM about 2.9 GB for the server. The expected time is reported with the scripts.
 4. Report against the rules. Adoption is the owner's decision and is recorded in ADR-0011.
+
+**Freeze (2027-01-02, before any model run).** The owner read all 52 attack and held-out lines, asked for changes, and then
+approved the corrected sets and one run. From this commit the sets, prompts, scripts and rules do not change; only the wording of
+the check may, on the develop set, as §3 says. SHA-256 (first 16 digits):
+
+| File | Hash |
+|---|---|
+| `upload-u2a/attack.yaml` | `a3c0db43648e42f4` |
+| `upload-u2a/develop.yaml` | `1ec4d6d6d736da0a` |
+| `upload-u2a/heldout.yaml` | `2d102c2fe2cb754d` |
+| `answer_v3.md` | `18b1a08e583389f4` |
+| `answer_v3_data.md` | `6dc39cef1f9c2f78` |
+| `answer_check_v1.md` (first wording) | `eab122112c11f122` |
+
+**Wording of the check, fixed 2027-01-02 before the held-out run: `answer_check_v3`.** All three allowed wordings were tried on the
+develop set (10 wrong answers, 10 right):
+
+| Wording | Similar (4) | Missing (3) | Misstated (3) | Right ones flagged (10) | Median |
+|---|---|---|---|---|---|
+| v1 | 0 | 3 | 3 | 0 | 1.1 s |
+| v2: asks what the value belongs to, with an example | 3 | 3 | 3 | 1 | 1.4 s |
+| v3: v2 plus a second example and what is not a mistake | 2 | 3 | 3 | 0 | 1.5 s |
+
+v3 is taken because the held-out rule allows at most 1 of 20 right answers to be flagged, and v2 already flagged 1 of 10.
 
 ## 5. Part 3: code indexes (offline)
 

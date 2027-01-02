@@ -188,7 +188,8 @@ questions, but fixed-size chunks cut a code block 45% of the time, against 3%.
 - Vietnamese typed without diacritics can be mistaken for English, and the answer then comes in English.
 - Local speed and memory were measured on one development machine, not on a low-end one.
 - The LLM judge and the Gemini answer model are the same model, so its grades may favour Gemini.
-- Uploaded files have no quality score, and the prompt does not yet defend against instructions hidden inside them.
+- Uploaded files have no quality score, and the prompt's rule against instructions hidden inside them lowers the risk
+  without removing it.
 - Uploads are not in the desktop window yet, and you start `llama-server` yourself.
 
 ## Roadmap

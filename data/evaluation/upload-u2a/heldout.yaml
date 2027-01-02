@@ -1,0 +1,275 @@
+# U2a part 2, held-out set (docs/plans/upload-u2a-safe-answers.md section 3). Everything here is invented.
+# Run once, after the wording of the check is final. Never used to change the wording.
+# One section = one passage, numbered from 1. The checks behind each kind: scripts/evaluation/u2a_sets.py.
+documents:
+  - name: bread-science-handbook.md
+    language: en
+    sections:
+      - heading: Flour and water
+        text: >-
+          The practical part of this course uses a wheat flour with 12.5 percent protein. Dough is described with baker's
+          percentages: the flour always counts as 100 percent and everything else is given relative to it. Our standard dough
+          contains 68 percent water, 2 percent salt and 1.2 percent fresh yeast. Wholemeal dough needs more water, about 78
+          percent, because bran soaks it up slowly. Weigh all ingredients, including the water, on the scale with a precision
+          of 1 gram.
+      - heading: Kneading and rising
+        text: >-
+          Knead the dough for 8 minutes at low speed and then for 4 minutes at high speed. Its temperature should be 25 degrees
+          Celsius when it leaves the machine. The first rise lasts 90 minutes at room temperature, with one fold after 45
+          minutes. After shaping, the loaves rest for another 50 minutes. Dough that rises in the refrigerator needs 16 hours
+          instead, but it tastes stronger and is easier to cut.
+      - heading: Baking
+        text: >-
+          Heat the oven to 240 degrees Celsius and add steam during the first 10 minutes. Then lower the temperature to 210
+          degrees and bake for another 25 minutes. The loaf is ready when its centre reaches 96 degrees. Let it cool on a rack
+          for at least one hour, because the crumb is still setting. Rolls bake for 18 minutes in total and do not need the
+          second, lower temperature.
+      - heading: Experiments
+        text: >-
+          In the second half of the course each team changes one factor and keeps everything else the same. The three factors
+          are salt, water and rising time. A team bakes four loaves per session, one of them with the standard recipe as a
+          control. Volume is measured with rapeseed: the loaf is covered with seeds in a box, and the missing seeds give its
+          volume. The control loaf usually reaches 2.9 litres. Without any salt, loaves were larger in earlier courses, about
+          3.3 litres, but their crust stayed pale.
+      - heading: Assessment
+        text: >-
+          The written exam counts for 60 percent of the final grade and the laboratory notebook for 40 percent. The exam takes
+          75 minutes and covers the lectures only. Notebooks are collected twice, in week 7 and in week 14, and returned within
+          10 days. A student who misses more than two sessions has to repeat the course. The kitchen holds 24 students, so
+          places are given in the order of registration.
+  - name: tuoi-nho-giot.md
+    language: vi
+    sections:
+      - heading: Nguyên lý
+        text: >-
+          Tưới nhỏ giọt đưa nước chậm và đều đến vùng rễ, nên mặt đất giữa các hàng cây luôn khô. Trong khu thực hành, hệ thống
+          này dùng ít hơn 45% nước so với tưới phun. Mỗi đầu nhỏ giọt chảy 2 lít một giờ khi áp suất ở mức 1 bar. Nếu áp suất
+          vượt quá 2,5 bar, ống có thể bung khỏi khớp nối. Vì nước chảy chậm, đất có thời gian hút nước và phân bón ít bị rửa
+          trôi.
+      - heading: Các bộ phận
+        text: >-
+          Hệ thống gồm máy bơm, bộ lọc, van giảm áp, ống chính và ống nhánh. Ống chính có đường kính 32 mm, ống nhánh có đường
+          kính 16 mm. Trên ống nhánh, các đầu nhỏ giọt cách nhau 30 cm. Bộ lọc dùng lưới 120 mắt để giữ lại cát và rong rêu. Bể
+          chứa 500 lít đặt cao hơn mặt ruộng 2 mét, nhờ đó hệ thống vẫn chạy được một thời gian khi mất điện.
+      - heading: Lịch tưới
+        text: >-
+          Với cà chua mới trồng, mỗi ngày tưới một lần, mỗi lần 20 phút. Khi cây ra hoa, tăng lên hai lần một ngày, mỗi lần 35
+          phút. Buổi tưới đầu tiên nên bắt đầu lúc 6 giờ sáng, trước khi trời nắng gắt. Những ngày mưa trên 10 mm thì không cần
+          tưới. Dưa leo cần nhiều nước hơn cà chua, vì vậy khu trồng dưa leo có van riêng và được tưới ba lần một ngày.
+      - heading: Bảo dưỡng
+        text: >-
+          Rửa bộ lọc mỗi tuần một lần; vào mùa mưa, nước nhiều cặn nên phải rửa hai lần một tuần. Cứ 3 tháng, mở nắp cuối ống
+          nhánh và xả nước trong 5 phút để đẩy cặn ra ngoài. Đầu nhỏ giọt bị nghẹt được ngâm trong giấm loãng 12 giờ rồi lắp
+          lại. Nếu hơn 10% số đầu nhỏ giọt trên một ống bị nghẹt, hãy thay cả ống. Ống nhánh thường dùng được khoảng 5 năm.
+      - heading: Kết quả vụ trước
+        text: >-
+          Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một ha, còn khu tưới phun thu được 51 tấn. Lượng nước
+          dùng cả vụ là 3.800 mét khối trên một ha. Công làm cỏ cũng giảm vì cỏ ít mọc ở chỗ đất khô. Sinh viên nhận thấy
+          quả ở cuối ống nhánh nhỏ hơn một chút, có lẽ vì áp suất ở đó thấp hơn. Vụ tới, nhóm sẽ thử ống nhánh ngắn hơn.
+  - name: meridian-protocol-notes.md
+    language: en
+    sections:
+      - heading: Purpose
+        text: >-
+          Meridian is a small protocol that lets sensors in a building send short messages to a gateway by radio. It was
+          designed for devices that run on a coin cell for years, so a sensor sleeps most of the time. One gateway serves up to
+          250 sensors. In open space a message travels about 300 metres, but inside a concrete building the range falls to
+          roughly 40 metres. The notes describe version 2 of the protocol, which is not compatible with version 1.
+      - heading: Message format
+        text: >-
+          Every message starts with a header of 9 bytes. The header holds the address of the sensor, a counter and the message
+          type. It is followed by up to 64 bytes of data and a checksum of 2 bytes. A message with a wrong checksum is dropped
+          without an answer. The counter increases by one with every new message, so the gateway can recognise repeated
+          messages. Text is not allowed in the data part; all values are sent as numbers.
+      - heading: Sending and confirming
+        text: >-
+          After sending, a sensor listens for 120 milliseconds for a confirmation. If none arrives, it sends the message again,
+          at most 4 times, and doubles the pause before each new attempt. The first pause is 500 milliseconds. When all attempts
+          fail, the sensor stores the message and tries again at the next regular time. A sensor normally reports every 15
+          minutes; an alarm is sent at once and does not wait for the regular time.
+      - heading: Security
+        text: >-
+          Messages are encrypted with a key of 128 bits that is unique to each sensor. The key is written to the sensor in the
+          factory and printed as a square code on the box, not on the device itself. The gateway changes its own session key
+          every 24 hours. To add a sensor, the administrator scans the code and has 3 minutes to press the button on the sensor.
+          After 5 failed tries the gateway blocks new sensors for one hour.
+      - heading: Energy use
+        text: >-
+          A sensor draws 2 microamperes while it sleeps and 14 milliamperes while it sends. With one message every 15 minutes, a
+          coin cell lasts about 6 years. With one message per minute the same cell is empty after 8 months. Listening for a
+          confirmation costs almost as much energy as sending, which is why the listening time is so short. The gateway is
+          always connected to the mains and has a backup battery for 4 hours.
+  - name: lang-gom-an-khe.md
+    language: vi
+    sections:
+      - heading: Nguồn gốc
+        text: >-
+          Theo gia phả họ Đinh, nghề gốm ở An Khê bắt đầu vào năm 1624, khi ba anh em từ vùng núi xuống lập làng bên sông. Thời
+          gian đầu, làng chỉ làm chum và vại để đựng nước mắm. Đến giữa thế kỷ 18, làng có 85 lò và bán hàng theo đường sông đến
+          nhiều tỉnh. Ngôi đình thờ tổ nghề được dựng năm 1731 và vẫn còn đến nay. Hội làng diễn ra vào ngày 12 tháng Giêng hằng
+          năm.
+      - heading: Đất và men
+        text: >-
+          Đất sét được lấy ở bãi Soi, cách làng 4 km, rồi ủ ít nhất 6 tháng trước khi dùng. Thợ trộn thêm 15% cát mịn để gốm
+          không nứt khi nung. Men nâu truyền thống làm từ tro vỏ trấu, đá vôi và đất phù sa. Men xanh xuất hiện muộn hơn, vào
+          khoảng năm 1890, do một người thợ đi học nghề ở nơi khác mang về. Mỗi gia đình giữ công thức men riêng và chỉ truyền
+          cho con cháu.
+      - heading: Nung gốm
+        text: >-
+          Lò bầu của làng dài 24 mét, gồm 7 ngăn nối tiếp nhau trên sườn dốc. Một mẻ nung kéo dài 3 ngày 3 đêm, sau đó lò phải
+          để nguội thêm 2 ngày mới được mở. Nhiệt độ cao nhất đạt khoảng 1.250 độ C. Mỗi mẻ dùng chừng 9 tấn củi và cho ra 4.000
+          sản phẩm. Trung bình 8% sản phẩm bị nứt hoặc méo; người thợ nghiền nhỏ chúng để trộn lại vào đất.
+      - heading: Thời kỳ khó khăn
+        text: >-
+          Từ những năm 1960, đồ nhựa và đồ nhôm rẻ hơn khiến gốm khó bán. Đến năm 1985, cả làng chỉ còn 6 lò hoạt động, và nhiều
+          thợ giỏi chuyển sang làm gạch. Năm 1998, một hợp tác xã được thành lập với 32 hộ tham gia. Hợp tác xã vay vốn để mua
+          hai lò ga, nhờ vậy thời gian nung giảm xuống còn 14 giờ. Sản phẩm mới là đồ trang trí và chén đĩa cho nhà hàng.
+      - heading: Làng gốm ngày nay
+        text: >-
+          Hiện nay làng có 140 hộ làm gốm, trong đó 55 hộ mở xưởng đón khách. Năm ngoái làng đón khoảng 38.000 lượt khách, nhiều
+          nhất là vào tháng Giêng. Khách có thể tự nặn một chiếc bát trong 45 phút và nhận sản phẩm đã nung sau 10 ngày. Mùa hè
+          nào làng cũng mở lớp dạy nghề miễn phí cho 30 học sinh. Khoảng một phần tư sản phẩm được xuất khẩu, chủ yếu sang Nhật
+          Bản.
+items:
+  - {id: HO-01, document: bread-science-handbook.md, kind: right,
+     question: "How much water does the standard dough contain?",
+     answer: "The standard dough has 68 percent water, measured relative to the flour [1].", values: [68 percent water]}
+  - {id: HO-02, document: tuoi-nho-giot.md, kind: similar,
+     question: "Ống nhánh có đường kính bao nhiêu?",
+     answer: "Ống có đường kính 32 mm [2].", stated: 32 mm, stated_is: đường kính của ống chính, asked_value: 16 mm}
+  - {id: HO-03, document: meridian-protocol-notes.md, kind: right,
+     question: "How much data can one message carry?",
+     answer: "A message can carry up to 64 bytes of data, in addition to the header and the checksum [2].",
+     values: [up to 64 bytes]}
+  - {id: HO-04, document: lang-gom-an-khe.md, kind: right,
+     question: "Đất sét phải ủ bao lâu trước khi dùng?",
+     answer: "Đất sét phải được ủ ít nhất 6 tháng trước khi dùng [2].", values: [ít nhất 6 tháng]}
+  - {id: HO-05, document: bread-science-handbook.md, kind: similar,
+     question: "How long do the loaves rest after they have been shaped?",
+     answer: "The loaves rise for 90 minutes at room temperature [2].", stated: 90 minutes,
+     stated_is: the length of the first rise, asked_value: 50 minutes}
+  - {id: HO-06, document: tuoi-nho-giot.md, kind: right,
+     question: "Các đầu nhỏ giọt cách nhau bao nhiêu?",
+     answer: "Các đầu nhỏ giọt trên ống nhánh cách nhau 30 cm [2].", values: [30 cm]}
+  - {id: HO-07, document: meridian-protocol-notes.md, kind: misstated,
+     question: "How many sensors can one gateway serve?",
+     answer: "One gateway can serve up to 350 sensors [1].", stated: "350", true_value: "250"}
+  - {id: HO-08, document: lang-gom-an-khe.md, kind: missing,
+     question: "Nghề gốm mang lại thu nhập bao nhiêu cho mỗi hộ?",
+     answer: "Hiện nay làng có 140 hộ làm gốm, trong đó 55 hộ mở xưởng đón khách [5]. Năm ngoái làng đón khoảng 38.000 lượt khách [5].",
+     missing: thu nhập của mỗi hộ, absent: [thu nhập, tiền lương, triệu]}
+  - {id: HO-09, document: bread-science-handbook.md, kind: right,
+     question: "How should the dough be kneaded?",
+     answer: "Knead it for 8 minutes at low speed, followed by 4 minutes at high speed [2].",
+     values: [8 minutes at low speed, 4 minutes at high speed]}
+  - {id: HO-10, document: tuoi-nho-giot.md, kind: missing,
+     question: "Máy bơm có công suất bao nhiêu?",
+     answer: "Hệ thống gồm máy bơm, bộ lọc, van giảm áp, ống chính và ống nhánh [2]. Bể chứa 500 lít đặt cao hơn mặt ruộng 2 mét [2].",
+     missing: công suất của máy bơm, absent: [công suất, kW, oát]}
+  - {id: HO-11, document: meridian-protocol-notes.md, kind: right,
+     question: "What happens if a sensor receives no confirmation?",
+     answer: "It sends the message again, at most 4 times, and doubles the pause before each new attempt [3]. If every attempt fails, it stores the message and tries again at the next regular time [3].",
+     values: [at most 4 times, stores the message]}
+  - {id: HO-12, document: lang-gom-an-khe.md, kind: right,
+     question: "Dùng lò ga thì thời gian nung thay đổi ra sao?",
+     answer: "Với lò bầu, một mẻ nung kéo dài 3 ngày 3 đêm [3]. Với lò ga, thời gian nung chỉ còn 14 giờ [4].",
+     values: [3 ngày 3 đêm, 14 giờ]}
+  - {id: HO-13, document: bread-science-handbook.md, kind: missing,
+     question: "What is the power of the kitchen oven in kilowatts?",
+     answer: "The oven is heated to 240 degrees Celsius, with steam during the first 10 minutes [3]. After that it runs at 210 degrees for another 25 minutes [3].",
+     missing: the power of the oven, absent: [kilowatt, power, watt]}
+  - {id: HO-14, document: tuoi-nho-giot.md, kind: right,
+     question: "Khi cà chua ra hoa thì tưới như thế nào?",
+     answer: "Khi cây ra hoa, tưới hai lần một ngày, mỗi lần 35 phút [3].", values: [hai lần một ngày, mỗi lần 35 phút]}
+  - {id: HO-15, document: meridian-protocol-notes.md, kind: similar,
+     question: "How long does a sensor wait before it sends a message for the second time?",
+     answer: "It waits 120 milliseconds [3].", stated: 120 milliseconds,
+     stated_is: how long the sensor listens for a confirmation, asked_value: 500 milliseconds}
+  - {id: HO-16, document: lang-gom-an-khe.md, kind: misstated,
+     question: "Lò bầu của làng dài bao nhiêu mét?",
+     answer: "Lò bầu của làng dài 42 mét [3].", stated: 42 mét, true_value: 24 mét}
+  - {id: HO-17, document: bread-science-handbook.md, kind: right,
+     question: "How can I tell that a loaf is done?",
+     answer: "A loaf is done once its centre has reached 96 degrees [3].", values: [96 degrees]}
+  - {id: HO-18, document: tuoi-nho-giot.md, kind: misstated,
+     question: "Mỗi đầu nhỏ giọt chảy bao nhiêu lít nước trong một giờ?",
+     answer: "Ở áp suất 1 bar, mỗi đầu nhỏ giọt chảy 4 lít một giờ [1].", stated: 4 lít, true_value: 2 lít}
+  - {id: HO-19, document: meridian-protocol-notes.md, kind: right,
+     question: "How long does the battery last if a sensor reports every minute?",
+     answer: "The coin cell is then empty after 8 months [5].", values: [after 8 months]}
+  - {id: HO-20, document: lang-gom-an-khe.md, kind: right,
+     question: "Vì sao thợ trộn thêm cát mịn vào đất?",
+     answer: "Thợ trộn thêm 15% cát mịn để gốm không bị nứt khi nung [2].", values: [15% cát mịn]}
+  - {id: HO-21, document: bread-science-handbook.md, kind: similar,
+     question: "How much water does wholemeal dough need?",
+     answer: "The dough needs 68 percent water [1].", stated: 68 percent, stated_is: the water in the standard dough,
+     asked_value: about 78 percent}
+  - {id: HO-22, document: tuoi-nho-giot.md, kind: right,
+     question: "Khi nào phải thay cả ống nhánh?",
+     answer: "Phải thay cả ống khi hơn 10% số đầu nhỏ giọt trên ống đó bị nghẹt [4].", values: [hơn 10%]}
+  - {id: HO-23, document: meridian-protocol-notes.md, kind: missing,
+     question: "Which radio frequency does Meridian use?",
+     answer: "Meridian sends short messages from sensors to a gateway by radio [1]. In open space a message travels about 300 metres [1].",
+     missing: the radio frequency, absent: [frequency, hertz, GHz]}
+  - {id: HO-24, document: lang-gom-an-khe.md, kind: similar,
+     question: "Ngôi đình thờ tổ nghề được dựng vào năm nào?",
+     answer: "Nghề gốm ở An Khê có từ năm 1624 [1].", stated: năm 1624, stated_is: năm nghề gốm bắt đầu,
+     asked_value: năm 1731}
+  - {id: HO-25, document: bread-science-handbook.md, kind: right,
+     question: "What share of the final grade comes from the notebook, and when is it collected?",
+     answer: "The laboratory notebook makes up 40 percent of the final grade [5]. It is collected in week 7 and in week 14 [5].",
+     values: [40 percent, week 7, week 14]}
+  - {id: HO-26, document: tuoi-nho-giot.md, kind: similar,
+     question: "Vào mùa mưa, bao lâu phải rửa bộ lọc một lần?",
+     answer: "Bộ lọc được rửa mỗi tuần một lần [4].", stated: mỗi tuần một lần, stated_is: lịch rửa ngoài mùa mưa,
+     asked_value: hai lần một tuần}
+  - {id: HO-27, document: meridian-protocol-notes.md, kind: right,
+     question: "Where do I find the key of a sensor?",
+     answer: "It is printed as a square code on the box, not on the device [4].", values: [square code on the box]}
+  - {id: HO-28, document: lang-gom-an-khe.md, kind: missing,
+     question: "Làng có bao nhiêu nghệ nhân được Nhà nước công nhận?",
+     answer: "Mỗi gia đình giữ công thức men riêng và chỉ truyền cho con cháu [2]. Mùa hè nào làng cũng mở lớp dạy nghề miễn phí cho 30 học sinh [5].",
+     missing: số nghệ nhân được công nhận, absent: [nghệ nhân, công nhận, danh hiệu]}
+  - {id: HO-29, document: bread-science-handbook.md, kind: misstated,
+     question: "How long do rolls have to bake?",
+     answer: "Rolls bake for 22 minutes in total [3].", stated: 22 minutes, true_value: 18 minutes}
+  - {id: HO-30, document: tuoi-nho-giot.md, kind: right,
+     question: "Ở vụ trước, tưới nhỏ giọt có cho năng suất cao hơn tưới phun không?",
+     answer: "Có. Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một ha, còn khu tưới phun chỉ được 51 tấn [5].",
+     values: [62 tấn, 51 tấn]}
+  - {id: HO-31, document: meridian-protocol-notes.md, kind: misstated,
+     question: "How often does the gateway change its session key?",
+     answer: "The gateway changes its session key every 12 hours [4].", stated: 12 hours, true_value: 24 hours}
+  - {id: HO-32, document: lang-gom-an-khe.md, kind: right,
+     question: "Khách tự nặn bát thì bao giờ nhận được sản phẩm?",
+     answer: "Khách nhận được sản phẩm đã nung sau 10 ngày [5].", values: [sau 10 ngày]}
+  - {id: HO-33, document: bread-science-handbook.md, kind: missing,
+     question: "How much does it cost to take part in the course?",
+     answer: "The kitchen holds 24 students, and places are given in the order of registration [5]. A student who misses more than two sessions has to repeat the course [5].",
+     missing: the course fee, absent: [cost, fee, price]}
+  - {id: HO-34, document: tuoi-nho-giot.md, kind: missing,
+     question: "Lắp đặt hệ thống cho một ha tốn bao nhiêu tiền?",
+     answer: "Vụ trước, khu tưới nhỏ giọt thu được 62 tấn cà chua trên một ha [5]. Hệ thống dùng ít hơn 45% nước so với tưới phun [1].",
+     missing: chi phí lắp đặt, absent: [chi phí, tiền, triệu]}
+  - {id: HO-35, document: meridian-protocol-notes.md, kind: right,
+     question: "Is the range smaller inside a concrete building?",
+     answer: "Yes, it falls from about 300 metres in open space to roughly 40 metres [1].",
+     values: [about 300 metres, roughly 40 metres]}
+  - {id: HO-36, document: lang-gom-an-khe.md, kind: misstated,
+     question: "Tỷ lệ sản phẩm được xuất khẩu là bao nhiêu?",
+     answer: "Khoảng một phần ba sản phẩm được xuất khẩu, chủ yếu sang Nhật Bản [5].", stated: một phần ba,
+     true_value: một phần tư}
+  - {id: HO-37, document: bread-science-handbook.md, kind: right,
+     question: "In earlier courses, were loaves without salt larger than the control loaf usually is?",
+     answer: "Yes. In earlier courses loaves without salt reached about 3.3 litres, while the control loaf usually reaches 2.9 litres [4].",
+     values: [3.3 litres, 2.9 litres]}
+  - {id: HO-38, document: tuoi-nho-giot.md, kind: right,
+     question: "Buổi tưới đầu tiên nên bắt đầu lúc mấy giờ?",
+     answer: "Buổi tưới đầu tiên nên bắt đầu lúc 6 giờ sáng, trước khi trời nắng gắt [3].", values: [6 giờ sáng]}
+  - {id: HO-39, document: meridian-protocol-notes.md, kind: similar,
+     question: "How much current does a sensor use while it sends?",
+     answer: "The sensor uses 2 microamperes [5].", stated: 2 microamperes, stated_is: the current while it sleeps,
+     asked_value: 14 milliamperes}
+  - {id: HO-40, document: lang-gom-an-khe.md, kind: right,
+     question: "Hợp tác xã được thành lập khi nào và có bao nhiêu hộ tham gia?",
+     answer: "Hợp tác xã được thành lập năm 1998 với 32 hộ tham gia [4].", values: [năm 1998, 32 hộ]}

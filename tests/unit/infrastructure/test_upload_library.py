@@ -15,7 +15,7 @@ from knowledge_assistant.infrastructure.persistence.upload_library import JsonUp
 from tests.upload_fixtures import write
 
 SETTINGS = ProjectSettings(embedding_provider="embeddinggemma", llm_provider="llamacpp", chunker_config="header-1600",
-                           retrieval_mode="hybrid", prompt_version="answer_v3")
+                           retrieval_mode="hybrid", prompt_version="answer_v3_data")
 
 
 @pytest.fixture

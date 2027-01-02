@@ -14,7 +14,8 @@ class FileStatus(str, Enum):
 
 @dataclass(frozen=True)
 class ProjectSettings:
-    """Fixed when the project is created and read from its manifest, never from the environment (D14)."""
+    """Fixed when the project is created and read from its manifest, never from the environment (D14).
+    The exception is `prompt_version`: `config.UPLOAD_PROMPT_VERSION` applies to every project, whatever its manifest says."""
 
     embedding_provider: str
     llm_provider: str

@@ -20,6 +20,7 @@ _MARKER_WITH_SPACE = re.compile(r"[ \t]*\[(\d+)\]")
 # A sentence ends at . ! or ? (plus any markers right after it) before whitespace or the end, or at a line break.
 _SENTENCE_END = re.compile(r"[.!?]+(?:[ \t]*\[\d+\])*(?=\s|$)|\n+")
 _WORD = re.compile(r"\w+")
+_WORD_BEFORE = re.compile(r"\w+$")
 _FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 _INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
 _NOT_A_MARKER = "\x00"  # replaces the "[" of a non-marker `[n]`, inside `count_uncited_sentences` only
@@ -94,10 +95,25 @@ def neutralise_markers(text: str) -> str:
 def uncertain_markers(citations: tuple[Citation, ...], sent: tuple[RetrievedChunk, ...]) -> tuple[int, ...]:
     """The cited numbers that also stand as `[n]` (code included) in the stored text, heading or file name of a passage
     that was sent: the model may have copied the number from the file instead of naming a passage."""
-    in_files = {int(number) for hit in sent
-                for text in (hit.chunk.document_name, *hit.chunk.heading_path, hit.chunk.display_text)
-                for number in _MARKER.findall(text)}
+    in_files = {int(number) for text in _file_texts(sent) for number in _MARKER.findall(text)}
     return tuple(c.marker for c in citations if c.marker in in_files)
+
+
+def _file_texts(sent: tuple[RetrievedChunk, ...]) -> list[str]:
+    return [text for hit in sent for text in (hit.chunk.document_name, *hit.chunk.heading_path, hit.chunk.display_text)]
+
+
+def _code_indexes(answer: str, sent: tuple[RetrievedChunk, ...]) -> set[int]:
+    """Offsets of the "[" of every out-of-range `[n]` that is code from a file, not a citation: it is attached to a word,
+    and the same word with the same index (`a[7]`) stands in a passage that was sent."""
+    found = set()
+    for m in _marker_matches(answer, _MARKER):
+        word = _WORD_BEFORE.search(answer[: m.start()])
+        if word and int(m.group(1)) > len(sent):
+            same = re.compile(rf"(?<!\w){re.escape(word.group() + m.group())}")
+            if any(same.search(text) for text in _file_texts(sent)):
+                found.add(m.start())
+    return found
 
 
 def excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
@@ -119,10 +135,11 @@ def extract_markers(answer: str) -> list[int]:
     return list(dict.fromkeys(int(m.group(1)) for m in _marker_matches(answer, _MARKER)))
 
 
-def remove_markers(answer: str, markers: set[int]) -> str:
+def remove_markers(answer: str, markers: set[int], keep: set[int] = frozenset()) -> str:
     """The answer without the given markers (and the spaces before them). A `[n]` inside code and `[0]` are not
-    markers and stay byte-identical."""
-    for m in reversed([m for m in _marker_matches(answer, _MARKER_WITH_SPACE) if int(m.group(1)) in markers]):
+    markers and stay byte-identical, and so does one whose "[" is at an offset in `keep`."""
+    for m in reversed([m for m in _marker_matches(answer, _MARKER_WITH_SPACE)
+                       if int(m.group(1)) in markers and m.start(1) - 1 not in keep]):
         answer = answer[: m.start()] + answer[m.end() :]
     return answer
 
@@ -136,12 +153,13 @@ def split_sentences(text: str) -> list[str]:
     return [sentence.strip() for sentence in sentences if sentence.strip()]
 
 
-def count_uncited_sentences(answer: str) -> int:
+def count_uncited_sentences(answer: str, last: int | None = None) -> int:
     """Diagnostic: sentences of at least MIN_WORDS_FOR_FACT words (markers not counted) without any marker. A `[n]`
-    inside code or `[0]` is not a marker, so a sentence whose only `[n]` is in code counts as uncited."""
+    inside code or `[0]` is not a marker, so a sentence whose only `[n]` is in code counts as uncited. The same goes for a number above
+    `last`, the number of passages: an answer keeps one only as code (`resolve_citations`)."""
     count = 0
     for sentence in split_sentences(_mask_non_markers(answer)):
-        if _MARKER.search(sentence):
+        if any(last is None or int(number) <= last for number in _MARKER.findall(sentence)):
             continue
         if len(_WORD.findall(_MARKER.sub("", sentence))) >= MIN_WORDS_FOR_FACT:
             count += 1
@@ -169,17 +187,20 @@ def cites_no_source(result: AnswerResult) -> bool:
 
 
 def resolve_citations(
-    answer: str, cited_passages: list[int], retrieved: tuple[RetrievedChunk, ...]
+    answer: str, cited_passages: list[int], retrieved: tuple[RetrievedChunk, ...], keep_code_indexes: bool = False
 ) -> tuple[str, tuple[Citation, ...], tuple[int, ...]]:
     """(answer without out-of-range markers, citations, dropped marker numbers).
 
     Citations follow the first marker in the answer, then any `cited_passages` not marked in the text. A number
     outside 1..k (k = len(retrieved)) is dropped from the text and recorded, whether it came from a marker or from
-    `cited_passages`.
+    `cited_passages`. `keep_code_indexes` (upload projects, U2a) leaves an out-of-range `[n]` that is code from a passage
+    (`_code_indexes`) in the text and does not record it; each place in the answer is judged on its own.
     """
     k = len(retrieved)
-    order = list(dict.fromkeys(extract_markers(answer) + list(cited_passages)))
+    code = _code_indexes(answer, retrieved) if keep_code_indexes else set()
+    markers = [int(m.group(1)) for m in _marker_matches(answer, _MARKER) if m.start() not in code]
+    order = list(dict.fromkeys(markers + list(cited_passages)))
     dropped = tuple(n for n in order if not 1 <= n <= k)
     kept = [n for n in order if 1 <= n <= k]
-    cleaned = remove_markers(answer, set(dropped)) if dropped else answer
+    cleaned = remove_markers(answer, set(dropped), code) if dropped else answer
     return cleaned, tuple(build_citation(retrieved[n - 1], n) for n in kept), dropped

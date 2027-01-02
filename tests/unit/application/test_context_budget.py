@@ -165,14 +165,42 @@ def test_code_copied_without_backticks_with_a_number_in_range_is_kept_and_gets_t
     assert [c.marker for c in result.citations] == [2, 1] and result.uncertain_markers == (2,)
 
 
-def test_code_copied_without_backticks_with_a_number_out_of_range_loses_its_index():
-    """A known fault, recorded and not fixed here: the index is read as a marker and removed from the shown code."""
-    chunks = _bracketed("```\nreturn a[7] * 63\n```", "code.md", ("Part",))
-    result = _service(FakeLLM("It returns a[7] * 63 [1]."), chunks=chunks, neutralise=True).ask("Q?")
+CODE = _bracketed("```\nreturn a[7] * 63\nrow = data[9]\n```", "code.md", ("Part",))
+
+
+@pytest.mark.parametrize("reply, shown, dropped, cited", [
+    ("It returns a[7] * 63 [1].", "It returns a[7] * 63 [1].", (), [1]),
+    ("It returns `a[7] * 63` [1].", "It returns `a[7] * 63` [1].", (), [1]),
+    ("It returns a[7][1].", "It returns a[7][1].", (), [1]),
+    ("It returns a[7] [1]. More [7].", "It returns a[7] [1]. More.", (7,), [1]),  # each place is judged on its own
+    ("It returns b[7] [1].", "It returns b [1].", (7,), [1]),  # not in the passage
+    ("It returns a[9] [1].", "It returns a [1].", (9,), [1]),  # the passage has data[9], another name
+    ("It returns a [7] [1].", "It returns a [1].", (7,), [1]),  # not attached to the word
+    ("It returns A[7] [1].", "It returns A [1].", (7,), [1]),  # not the same characters
+])
+def test_an_index_out_of_range_is_kept_only_when_the_same_code_stands_in_a_passage(reply, shown, dropped, cited):
+    result = _service(FakeLLM(reply), chunks=CODE, neutralise=True).ask("Q?")
+    assert (result.answer, result.dropped_markers, [c.marker for c in result.citations]) == (shown, dropped, cited)
+
+
+def test_only_passages_that_were_sent_count():
+    class OnlyTwoFit(Meter):
+        def measure(self, request):
+            return PromptSize(CONTEXT if "Other text." in request.prompt else 1, RESERVE, CONTEXT)
+    chunks = [*_bracketed("Plain.", "a.md", ("Part",))[:4], make_chunk("99", 9, "Other text. a[7]", ("Last",))]
+    result = _service(FakeLLM("It returns a[7] [1]."), OnlyTwoFit(), chunks=chunks, neutralise=True).ask("Q?")
+    assert result.answer == "It returns a [1]." and len(result.dropped_passages) == 1
+
+
+def test_a_kept_index_is_not_a_citation():
+    result = _service(FakeLLM("The function returns a[7] * 63 for each row."), chunks=CODE, neutralise=True).ask("Q?")
+    assert result.answer == "The function returns a[7] * 63 for each row."
+    assert cites_no_source(result) and result.uncited_sentences == 1
+
+
+def test_the_corpora_still_drop_every_number_out_of_range():
+    result = _service(FakeLLM("It returns a[7] * 63 [1]."), chunks=CODE).ask("Q?")
     assert result.answer == "It returns a * 63 [1]." and result.dropped_markers == (7,)
-    assert [c.marker for c in result.citations] == [1] and result.uncertain_markers == ()
-    in_backticks = _service(FakeLLM("It returns `a[7] * 63` [1]."), chunks=chunks, neutralise=True).ask("Q?")
-    assert in_backticks.answer == "It returns `a[7] * 63` [1]." and in_backticks.dropped_markers == ()
 
 
 def test_stored_text_and_excerpts_stay_exact():

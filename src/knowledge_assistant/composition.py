@@ -280,8 +280,9 @@ def _project_llm(provider: str) -> LlamaCppLLM:
 
 @contextlib.contextmanager
 def open_project_answer_service(library: JsonUploadLibrary) -> Iterator[AnswerQuestion]:
-    """`AnswerQuestion` over the ready, enabled files of one project. Mode, prompt and gate come from the project, not
-    from the environment. The gate value was tuned on corpus 1 and is not calibrated for uploads."""
+    """`AnswerQuestion` over the ready, enabled files of one project. Mode and gate come from the project and
+    the prompt from `UPLOAD_PROMPT_VERSION`, not from the environment. The gate value was tuned on corpus 1 and is not
+    calibrated for uploads."""
     with _project_embedder(library) as embedder:
         project = library.load()
         settings = project.settings

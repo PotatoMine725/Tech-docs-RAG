@@ -15,7 +15,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from knowledge_assistant.config import PROJECT_ID, ProjectPaths, get_projects_dir
+from knowledge_assistant.config import PROJECT_ID, UPLOAD_PROMPT_VERSION, ProjectPaths, get_projects_dir
 from knowledge_assistant.core.exceptions import UploadError
 from knowledge_assistant.core.models.upload import FileStatus, LibraryFile, ProjectSettings, UploadProject
 
@@ -85,8 +85,10 @@ class JsonUploadLibrary:
         try:
             if data["schema_version"] != SCHEMA_VERSION:
                 raise ValueError(f"schema_version {data['schema_version']!r}, expected {SCHEMA_VERSION}")
-            return UploadProject(self.paths.project_id, data["name"], data["created_at"],
-                                 ProjectSettings(**data["settings"]), tuple(_file(entry) for entry in data["files"]))
+            # The prompt is the app's, not the project's: a manifest from before U2a still says answer_v3.
+            settings = ProjectSettings(**{**data["settings"], "prompt_version": UPLOAD_PROMPT_VERSION})
+            return UploadProject(self.paths.project_id, data["name"], data["created_at"], settings,
+                                 tuple(_file(entry) for entry in data["files"]))
         except (KeyError, TypeError, ValueError, AttributeError) as error:
             raise self._broken(error) from error
 
