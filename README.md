@@ -4,6 +4,7 @@
 ![GUI: PySide6](https://img.shields.io/badge/GUI-PySide6-41cd52)
 ![Vector store: ChromaDB](https://img.shields.io/badge/vector%20store-ChromaDB-orange)
 ![LLM: Gemini or llama.cpp](https://img.shields.io/badge/LLM-Gemini%20%7C%20llama.cpp-8e75b2)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 A desktop RAG (Retrieval-Augmented Generation) assistant that answers questions from a set of documents, cites the
 passage behind each answer, and says so when the documents do not contain the answer. Ask in English or Vietnamese. It
@@ -229,5 +230,5 @@ it got wrong and how that was found. The README of the v1.0 submission is kept i
 
 ## License
 
-No license has been chosen yet, so default copyright applies to the code. The documents in `corpus/` belong to their
-original authors.
+The code is released under the [MIT License](LICENSE). It does not cover the documents in `corpus/`, or text taken from
+them such as the chunks in `data/`: these belong to their original authors. Models and libraries keep their own licenses.
